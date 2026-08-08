@@ -244,9 +244,9 @@
           </div>
         </div>
         <p class="note">
-          On phones, <b>Share</b> hands the image straight to X, LinkedIn or Instagram via the native sheet.
-          On desktop, <b>Post to X</b> downloads the PNG and opens the composer with the caption ready — drag the file in.
-          Caption already carries <b>#FrameInGoa</b>.
+          <b>Post to X</b> opens the composer with your caption and a link that previews your card — everywhere, phone or desktop.
+          <b>Share</b> passes the image file to your system share sheet, which on a phone includes X, Instagram and LinkedIn.
+          Either way the caption carries <b>#FrameInGoa</b>.
         </p>
       </div>
     </div>
@@ -1288,12 +1288,27 @@ $("#btnDownload").addEventListener("click", async () => {
   toast("Saved. Now go post it.");
 });
 
-const canShareFiles = !!(navigator.canShare && navigator.share);
-$("#shareLabel").textContent = canShareFiles ? "Share to X / IG / LinkedIn" : "Share";
+/* X rejects PNGs over 5MB. A 2x export of a busy photo lands around
+   4.5MB, so anything near the ceiling gets shared as JPEG instead.
+   The Download button always gives the full-quality PNG. */
+async function getShareFile(){
+  const png = await getBlob();
+  if(png.size <= 4_200_000) return new File([png], filename(), { type:"image/png" });
+  const jpeg = await new Promise(r => exportCanvas().toBlob(r, "image/jpeg", 0.92));
+  return new File([jpeg], filename().replace(/\.png$/, ".jpg"), { type:"image/jpeg" });
+}
 
+const canShareFiles = !!(navigator.canShare && navigator.share);
+const isTouch = matchMedia("(pointer: coarse)").matches;
+$("#shareLabel").textContent =
+  !canShareFiles ? "Share" : isTouch ? "Share to X / IG / LinkedIn" : "Share image…";
+
+/* The generic Share button hands the file to the OS share sheet. On a
+   phone that sheet contains X, Instagram and LinkedIn. On desktop it
+   contains Paint and Nearby Sharing — which is fine for a button that
+   just says "Share", but is why "Post to X" must not use this path. */
 $("#btnShare").addEventListener("click", async () => {
-  const blob = await getBlob();
-  const file = new File([blob], filename(), { type:"image/png" });
+  const file = await getShareFile();
   if(navigator.canShare && navigator.canShare({ files:[file] })){
     try{
       await navigator.share({ files:[file], text: caption() });
@@ -1301,7 +1316,7 @@ $("#btnShare").addEventListener("click", async () => {
       if(err && err.name !== "AbortError") toast("Share cancelled — try Download instead");
     }
   }else{
-    saveBlob(blob);
+    saveBlob(file);
     toast("Your browser can't share files — image downloaded instead");
   }
 });
@@ -1340,37 +1355,48 @@ async function uploadShareCard(){
   finally{ clearTimeout(bail); }
 }
 
-function openIntent(text){
-  window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text),
-              "_blank", "noopener");
-}
+const intentUrl = (text) =>
+  "https://twitter.com/intent/tweet?text=" + encodeURIComponent(text);
 
+/* "Post to X" always opens X. It never calls navigator.share, because
+   Windows and macOS support that API too and their share sheets contain
+   Paint and Nearby Sharing — not X. A button with this label opening the
+   OS sheet is simply the wrong result, so this path is identical on every
+   platform: publish the share card, open the composer, save the image.
+
+   The tab is opened synchronously inside the click, then redirected once
+   the upload resolves. Calling window.open after an await gets caught by
+   popup blockers. */
 $("#btnX").addEventListener("click", async () => {
-  const blob = await getBlob();
-  const file = new File([blob], filename(), { type:"image/png" });
+  const btn = $("#btnX");
+  const label = btn.textContent;
 
-  // Mobile: attach the real file to the native composer — best possible path
-  if(navigator.canShare && navigator.canShare({ files:[file] })){
-    try{ await navigator.share({ files:[file], text: caption() }); return; }
-    catch(err){ if(err && err.name === "AbortError") return; }
+  const win = window.open("", "_blank");
+  if(win){
+    win.opener = null;
+    win.document.write(
+      `<title>Preparing your post…</title><body style="margin:0;background:#08301E;` +
+      `color:#FDF6E3;font:15px system-ui,sans-serif;display:grid;place-items:center;` +
+      `height:100vh">Preparing your card…</body>`);
   }
 
-  // Desktop: publish the share card, tweet the link that previews it
-  const btn = $("#btnX");
   btn.disabled = true; btn.textContent = "Preparing…";
   try{
-    const id = await uploadShareCard();
-    if(id){
-      openIntent(caption(`${location.origin}/s/${id}`));
-      saveBlob(blob);
-      toast("Link preview will show your card — full-res PNG also saved");
-    }else{
-      saveBlob(blob);
-      openIntent(caption());
-      toast("Image downloaded — drag it into the composer");
-    }
+    const id   = await uploadShareCard();
+    const text = caption(id ? `${location.origin}/s/${id}` : undefined);
+    const url  = intentUrl(text);
+
+    if(win) win.location.href = url;
+    else    window.open(url, "_blank");   // popup blocked: try once more
+
+    saveBlob(await getShareFile());
+    toast(id ? "X composer open — the link preview shows your card"
+             : "X composer open — drag the downloaded image in");
+  }catch(err){
+    if(win) win.close();
+    toast("Couldn't open X — use Download and post manually");
   }finally{
-    btn.disabled = false; btn.textContent = "Post to X";
+    btn.disabled = false; btn.textContent = label;
   }
 });
 

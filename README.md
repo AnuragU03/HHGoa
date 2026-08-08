@@ -102,10 +102,16 @@ Long names are handled by measuring and shrinking (`fitText`) rather than trunca
 
 The brief allows either a directly attached image *or* a link whose preview shows the real graphic — and explicitly warns against a link that previews a default thumbnail. Both paths are covered:
 
-| | Path |
+| Button | Behaviour |
 |---|---|
-| **Mobile** | `navigator.share({ files })` — the native sheet hands the PNG straight to X, Instagram or LinkedIn with the caption attached. |
-| **Desktop** | X's web intent can't accept a file. So the app uploads a purpose-built 1200×630 share card to Vercel Blob and tweets a `/s/<id>` link whose `og:image` points at *that user's* card. The full-res PNG downloads alongside it. |
+| **Post to X** | Always opens the X composer, on every platform. Uploads a purpose-built 1200×630 share card to Blob storage and pre-fills a `/s/<id>` link whose `og:image` is *that user's* card, so the tweet previews the real graphic. Saves the image alongside. |
+| **Share** | Hands the image file to the OS share sheet. On a phone that sheet contains X, Instagram and LinkedIn, so this is the best mobile path — the real file gets attached. |
+
+**"Post to X" deliberately never calls `navigator.share`.** Desktop Chrome and Edge on Windows support the API, but their share sheets contain Paint and Nearby Sharing, not X — so feature-detecting `canShare` and treating it as "this must be a phone" sends desktop users to the wrong place entirely. A button labelled *Post to X* has to open X.
+
+The intent tab is opened synchronously inside the click handler and redirected once the upload resolves; calling `window.open` after an `await` gets caught by popup blockers.
+
+Images over 4.2 MB are shared as JPEG instead of PNG — X rejects PNGs above 5 MB, and a 2× export of a busy photo lands close to that. The Download button always gives the full-quality PNG.
 
 The share card is rendered separately from the download asset — the 2× PNG is 3–6 MB (over Vercel's 4.5 MB function body limit) and the wrong shape for a Twitter card. The share card is a few hundred KB and fills the preview slot properly.
 
