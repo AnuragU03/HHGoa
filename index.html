@@ -10,11 +10,9 @@
 <meta property="og:type" content="website" />
 <meta property="og:title" content="Goa Entry Visa · HH Goa 2026 Builder Pass" />
 <meta property="og:description" content="Upload a photo. Get your builder class. Ship your pass in 3 seconds. Works for your whole crew. #FrameInGoa" />
-<meta property="og:image" content="./og.png" />
-<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="Goa Entry Visa · HH Goa 2026 Builder Pass" />
 <meta name="twitter:description" content="Upload a photo. Get your builder class. Ship your pass in 3 seconds. #FrameInGoa" />
-<meta name="twitter:image" content="./og.png" />
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -287,6 +285,13 @@
 
 const HASHTAG   = "#FrameInGoa";     // exact casing required by the brief
 const HANDLE    = "@247pmstudio";
+
+/* Shared links must point at the production alias, never location.origin.
+   Vercel's per-deployment URLs (project-hash-team.vercel.app) sit behind
+   Deployment Protection and serve a login page to crawlers — so a link
+   built from whatever host you happen to be on previews as nothing at all.
+   Change this if you move to a custom domain. */
+const SITE = "https://hh-goa-sigma.vercel.app";
 const SEATS     = 247;
 const EVENT     = "28–31 OCT 2026";
 
@@ -1263,7 +1268,7 @@ function filename(){
   return `HHGoa2026_${state.mode}_${base}.png`;
 }
 function caption(shareUrl){
-  const url = shareUrl || location.href.split("#")[0];
+  const url = shareUrl || SITE;
   return state.mode === "team"
     ? `our crew just cleared immigration for Hacker House Goa 2026 🌴\n\nbuilt our own pass generator — upload a pic, get your builder class, whole team in one frame. takes 3 seconds.\n\ntry it 👇\n${url}\n\n${HASHTAG} ${HANDLE}`
     : `just got my Hacker House Goa 2026 builder pass 🌴\n\nbuilt my own generator — upload a pic, get your builder class, ship it in 3 seconds. works for your whole crew too.\n\ntry it 👇\n${url}\n\n${HASHTAG} ${HANDLE}`;
@@ -1383,15 +1388,20 @@ $("#btnX").addEventListener("click", async () => {
   btn.disabled = true; btn.textContent = "Preparing…";
   try{
     const id   = await uploadShareCard();
-    const text = caption(id ? `${location.origin}/s/${id}` : undefined);
+    const text = caption(id ? `${SITE}/s/${id}` : undefined);
     const url  = intentUrl(text);
 
     if(win) win.location.href = url;
     else    window.open(url, "_blank");   // popup blocked: try once more
 
-    saveBlob(await getShareFile());
-    toast(id ? "X composer open — the link preview shows your card"
-             : "X composer open — drag the downloaded image in");
+    if(id){
+      // The link preview carries the image, so don't also dump a file in
+      // Downloads — two things happening at once reads as a bug.
+      toast("X composer open — the card shows once you post");
+    }else{
+      saveBlob(await getShareFile());
+      toast("Upload unavailable — image downloaded, drag it into the composer");
+    }
   }catch(err){
     if(win) win.close();
     toast("Couldn't open X — use Download and post manually");

@@ -20,16 +20,26 @@ export default async function handler(req, res) {
   const proto = (req.headers["x-forwarded-proto"] || "https").split(",")[0];
   const site = `${proto}://${req.headers.host}`;
 
-  let image = `${site}/og.png`;   // fallback if the id is unknown or expired
+  let image = null;
   if (id) {
     try {
       const { blobs } = await list({ prefix: `frames/${id}`, limit: 1 });
       if (blobs.length) image = blobs[0].url;
-    } catch (_) { /* fall through to the default */ }
+    } catch (_) { /* unknown or expired id — fall through to a text card */ }
   }
 
   const title = "HH Goa 2026 Builder Pass";
   const desc  = "Upload a photo, get your builder class, ship it in seconds. Works for your whole crew. #FrameInGoa";
+
+  // No static fallback image: an og:image pointing at a missing file makes
+  // the crawler render a broken card, which is worse than a text card.
+  const imageTags = image ? `
+<meta property="og:image" content="${esc(image)}" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="${esc(image)}" />` : `
+<meta name="twitter:card" content="summary" />`;
 
   res.setHeader("content-type", "text/html; charset=utf-8");
   res.setHeader("cache-control", "public, max-age=300, s-maxage=86400");
@@ -42,14 +52,9 @@ export default async function handler(req, res) {
 <meta property="og:type" content="website" />
 <meta property="og:title" content="${esc(title)}" />
 <meta property="og:description" content="${esc(desc)}" />
-<meta property="og:image" content="${esc(image)}" />
-<meta property="og:image:width" content="1200" />
-<meta property="og:image:height" content="630" />
 <meta property="og:url" content="${esc(site)}/s/${esc(id)}" />
-<meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="${esc(title)}" />
-<meta name="twitter:description" content="${esc(desc)}" />
-<meta name="twitter:image" content="${esc(image)}" />
+<meta name="twitter:description" content="${esc(desc)}" />${imageTags}
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
 <style>
   *{box-sizing:border-box}
@@ -68,7 +73,7 @@ export default async function handler(req, res) {
 </style>
 </head><body>
   <div class="card">
-    <img src="${esc(image)}" alt="Hacker House Goa 2026 builder pass" />
+    ${image ? `<img src="${esc(image)}" alt="Hacker House Goa 2026 builder pass" />` : ""}
     <h1>Make your own builder pass</h1>
     <p>Upload a photo, get your builder class, download and share. No signup, takes about three seconds &mdash; and you can pull your whole crew into one frame.</p>
     <a class="cta" href="${esc(site)}/">Generate mine &rarr;</a>

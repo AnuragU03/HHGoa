@@ -1,5 +1,12 @@
 node_modules/
+
+# Generated frames stay out of the repo until launch — the designs
+# shouldn't be public before the post goes up.
 test/out/
+*.png
+*.jpg
+*.jpeg
+*.gif
 .DS_Store
 Thumbs.db
 *.log

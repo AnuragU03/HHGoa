@@ -4,8 +4,7 @@
 
 **Live:** _<add your deployed URL here>_
 
-<!-- Record a 10-15s screen capture of upload → class appears → download → share, save as docs/demo.gif -->
-![demo](docs/demo.gif)
+<!-- demo gif goes here once recorded -->
 
 Built for [Hacker House Goa 2026](https://hhgoa.com) Open Trials, Task #1.
 
@@ -104,12 +103,16 @@ The brief allows either a directly attached image *or* a link whose preview show
 
 | Button | Behaviour |
 |---|---|
-| **Post to X** | Always opens the X composer, on every platform. Uploads a purpose-built 1200×630 share card to Blob storage and pre-fills a `/s/<id>` link whose `og:image` is *that user's* card, so the tweet previews the real graphic. Saves the image alongside. |
+| **Post to X** | Always opens the X composer, on every platform. Uploads a purpose-built 1200×630 share card to Blob storage and pre-fills a `/s/<id>` link whose `og:image` is *that user's* card, so the tweet previews the real graphic. |
 | **Share** | Hands the image file to the OS share sheet. On a phone that sheet contains X, Instagram and LinkedIn, so this is the best mobile path — the real file gets attached. |
 
 **"Post to X" deliberately never calls `navigator.share`.** Desktop Chrome and Edge on Windows support the API, but their share sheets contain Paint and Nearby Sharing, not X — so feature-detecting `canShare` and treating it as "this must be a phone" sends desktop users to the wrong place entirely. A button labelled *Post to X* has to open X.
 
 The intent tab is opened synchronously inside the click handler and redirected once the upload resolves; calling `window.open` after an `await` gets caught by popup blockers.
+
+**Share links are pinned to the production alias, never `location.origin`.** Vercel's per-deployment URLs (`project-hash-team.vercel.app`) sit behind Deployment Protection and serve a login page to crawlers — so a link built from whatever host the user happens to be on previews as nothing at all. The canonical origin lives in the `SITE` constant at the top of the script.
+
+When the upload succeeds the image is *not* also downloaded — the link preview already carries it, and two things firing at once reads as a bug. The file only downloads on the fallback path, where you actually need it.
 
 Images over 4.2 MB are shared as JPEG instead of PNG — X rejects PNGs above 5 MB, and a 2× export of a busy photo lands close to that. The Download button always gives the full-quality PNG.
 
