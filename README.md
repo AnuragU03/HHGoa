@@ -177,12 +177,11 @@ Chrome / Edge 90+, Firefox 90+, Safari 15+. HEIC works everywhere: natively on S
 
 ---
 
-## Before you deploy
+## Deploying
 
-- [ ] Add your live URL to the top of this README and to the repo's About field
-- [ ] Replace `og.png` — the committed one is a placeholder rendered from test images. Generate a real Crew Frame with your team's photos and save it as `og.png` so the link previews properly on X.
-- [ ] Record `docs/demo.gif` (10–15s: upload → class appears → download → share)
-- [ ] Delete the `node_modules` symlink if present, then `npm install`
+See **[DEPLOY.md](DEPLOY.md)** for the full runbook — push, Vercel setup, the Blob store, and a post-deploy verification checklist.
+
+Short version: import the repo on Vercel with preset **Other** and no build command, create a **Blob** store in Storage and connect it to the project, then redeploy. That's the only configuration required.
 
 ---
 
