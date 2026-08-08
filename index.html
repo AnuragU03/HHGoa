@@ -242,8 +242,9 @@
           </div>
         </div>
         <p class="note">
-          <b>Post to X</b> opens the composer with your caption and a link that previews your card — everywhere, phone or desktop.
-          <b>Share</b> passes the image file to your system share sheet, which on a phone includes X, Instagram and LinkedIn.
+          <b>Post to X</b> opens the composer with your caption, copies the image to your clipboard (<b>Ctrl+V</b> to attach it),
+          and pre-fills a link whose preview is your card.
+          <b>Share</b> passes the file to your system share sheet — on a phone that includes X, Instagram and LinkedIn.
           Either way the caption carries <b>#FrameInGoa</b>.
         </p>
       </div>
@@ -363,13 +364,26 @@ const blankMember = () => ({
   name:"", stack:"", img:null, busy:false,
   github:"", x:"", linkedin:"", location:"",
 });
+/* The QR has to encode its own /s/<id> URL, but the id normally wouldn't
+   exist until after upload — and the card is rendered before that. So the
+   id is minted client-side at load and handed to the server as the blob
+   pathname. 12 random base64url chars is ~71 bits: not guessable, and
+   collisions are not a practical concern. */
+function newShareId(){
+  const a = new Uint8Array(9);
+  (self.crypto || self.msCrypto).getRandomValues(a);
+  return btoa(String.fromCharCode(...a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=/g,"").slice(0,12);
+}
+
 const state = {
   mode: "pass",
   theme: "goa",
   members: [blankMember(), blankMember(), blankMember()],
   blob: null,
   fontsReady: false,
+  shareId: newShareId(),
 };
+const verifyUrl = () => `${SITE}/s/${state.shareId}`;
 
 /* Contact rows render only when filled, so an empty card never shows a
    blank slot — the failure mode visible in some of the featured entries. */
@@ -551,6 +565,260 @@ function grain(ctx, w, h, alpha = 0.055){
   ctx.fillStyle = grainPattern;
   ctx.fillRect(0,0,w,h);
   ctx.restore();
+}
+
+/* =====================================================================
+   2b. QR ENCODER — byte mode, ECC level M, versions 1..6
+   ---------------------------------------------------------------------
+   Self-contained rather than a CDN import, for two reasons: the app stays
+   a single file, and the headless harness can decode its own output with
+   jsQR to prove the thing actually scans. A QR that merely looks like a
+   QR is worse than no QR at all.
+
+   Version 6 at ECC M holds 106 bytes — far more than a share URL needs,
+   and capping there means no version-information block to encode.
+   ===================================================================== */
+
+const QR_EC = {                 // version: [ecCodewordsPerBlock, [dataCodewordsPerBlock…]]
+  1:[10,[16]], 2:[16,[28]], 3:[26,[44]],
+  4:[18,[32,32]], 5:[24,[43,43]], 6:[16,[27,27,27,27]],
+};
+const QR_ALIGN = { 1:[], 2:[6,18], 3:[6,22], 4:[6,26], 5:[6,30], 6:[6,34] };
+
+/* GF(256), primitive polynomial 0x11D */
+const GF_EXP = new Uint8Array(512), GF_LOG = new Uint8Array(256);
+(function(){
+  let x = 1;
+  for(let i=0;i<255;i++){ GF_EXP[i]=x; GF_LOG[x]=i; x<<=1; if(x & 0x100) x ^= 0x11D; }
+  for(let i=255;i<512;i++) GF_EXP[i] = GF_EXP[i-255];
+})();
+const gfMul = (a,b) => (a===0||b===0) ? 0 : GF_EXP[GF_LOG[a]+GF_LOG[b]];
+
+function rsGenerator(n){
+  let p = [1];
+  for(let i=0;i<n;i++){
+    const q = [...p, 0];
+    for(let j=0;j<p.length;j++) q[j+1] ^= gfMul(p[j], GF_EXP[i]);
+    p = q;
+  }
+  return p;
+}
+function rsRemainder(data, n){
+  const gen = rsGenerator(n);
+  const buf = new Uint8Array(data.length + n);
+  buf.set(data);
+  for(let i=0;i<data.length;i++){
+    const f = buf[i];
+    if(f) for(let j=0;j<gen.length;j++) buf[i+j] ^= gfMul(gen[j], f);
+  }
+  return buf.slice(data.length);
+}
+
+/* BCH(15,5) format information, XORed with the spec's 0x5412 mask */
+function formatBits(maskId){
+  const data = (0b00 << 3) | maskId;      // 00 = ECC level M
+  let d = data << 10;
+  for(let i=14;i>=10;i--) if((d>>i)&1) d ^= 0x537 << (i-10);
+  return (((data << 10) | (d & 0x3FF)) ^ 0x5412) & 0x7FFF;
+}
+
+const QR_MASK = [
+  (i,j)=>((i+j)%2)===0,
+  (i,j)=>(i%2)===0,
+  (i,j)=>(j%3)===0,
+  (i,j)=>((i+j)%3)===0,
+  (i,j)=>((((i/2)|0)+((j/3)|0))%2)===0,
+  (i,j)=>(((i*j)%2)+((i*j)%3))===0,
+  (i,j)=>(((((i*j)%2)+((i*j)%3))%2))===0,
+  (i,j)=>(((((i+j)%2)+((i*j)%3))%2))===0,
+];
+
+function qrPenalty(m){
+  const n = m.length; let p = 0;
+  // rule 1 — runs of five or more
+  for(let k=0;k<2;k++){
+    for(let a=0;a<n;a++){
+      let run=1, prev=-1;
+      for(let b=0;b<n;b++){
+        const v = k ? m[b][a] : m[a][b];
+        if(v===prev) run++; else { if(run>=5) p += 3 + (run-5); run=1; prev=v; }
+      }
+      if(run>=5) p += 3 + (run-5);
+    }
+  }
+  // rule 2 — 2x2 blocks of one colour
+  for(let r=0;r<n-1;r++) for(let c=0;c<n-1;c++){
+    const v=m[r][c];
+    if(v===m[r][c+1] && v===m[r+1][c] && v===m[r+1][c+1]) p += 3;
+  }
+  // rule 3 — finder-like 1:1:3:1:1 patterns
+  const A=[1,0,1,1,1,0,1,0,0,0,0], B=[0,0,0,0,1,0,1,1,1,0,1];
+  const hit=(get,i)=>{
+    for(let k=0;k<2;k++){
+      const pat = k?B:A;
+      let ok=true;
+      for(let t=0;t<11;t++) if(get(i+t)!==pat[t]){ ok=false; break; }
+      if(ok) return true;
+    }
+    return false;
+  };
+  for(let a=0;a<n;a++){
+    for(let b=0;b<=n-11;b++){
+      if(hit(t=>m[a][b+t],0)) p += 40;
+      if(hit(t=>m[b+t][a],0)) p += 40;
+    }
+  }
+  // rule 4 — proportion of dark modules
+  let dark=0;
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++) dark += m[r][c];
+  const pct = (dark*100)/(n*n);
+  p += Math.floor(Math.abs(pct-50)/5)*10;
+  return p;
+}
+
+function qrEncode(text){
+  const bytes = new TextEncoder().encode(text);
+
+  let version = 0;
+  for(let v=1; v<=6; v++){
+    const total = QR_EC[v][1].reduce((a,b)=>a+b,0);
+    if(bytes.length <= total - 2){ version = v; break; }
+  }
+  if(!version) throw new Error("QR payload too long (max 106 bytes)");
+
+  const [ecLen, blockSizes] = QR_EC[version];
+  const totalData = blockSizes.reduce((a,b)=>a+b,0);
+
+  /* ---- bitstream ---- */
+  const bits = [];
+  const push = (val, len) => { for(let i=len-1;i>=0;i--) bits.push((val>>i)&1); };
+  push(0b0100, 4);                    // byte mode
+  push(bytes.length, 8);              // character count (8 bits for v1..9)
+  for(const b of bytes) push(b, 8);
+  const cap = totalData*8;
+  for(let i=0;i<4 && bits.length<cap;i++) bits.push(0);   // terminator
+  while(bits.length % 8) bits.push(0);
+  const pads = [0xEC, 0x11];
+  for(let i=0; bits.length < cap; i++) push(pads[i%2], 8);
+
+  const dataBytes = new Uint8Array(totalData);
+  for(let i=0;i<totalData;i++){
+    let v = 0;
+    for(let j=0;j<8;j++) v = (v<<1) | bits[i*8+j];
+    dataBytes[i] = v;
+  }
+
+  /* ---- error correction + interleave ---- */
+  const dBlocks = [], eBlocks = [];
+  let off = 0;
+  for(const size of blockSizes){
+    const blk = dataBytes.slice(off, off+size); off += size;
+    dBlocks.push(blk);
+    eBlocks.push(rsRemainder(blk, ecLen));
+  }
+  const stream = [];
+  const maxLen = Math.max(...blockSizes);
+  for(let i=0;i<maxLen;i++) for(const b of dBlocks) if(i < b.length) stream.push(b[i]);
+  for(let i=0;i<ecLen;i++)  for(const b of eBlocks) stream.push(b[i]);
+
+  /* ---- function patterns ---- */
+  const size = 17 + 4*version;
+  const m  = Array.from({length:size}, () => new Uint8Array(size));
+  const fn = Array.from({length:size}, () => new Uint8Array(size));
+  const put = (r,c,v) => { if(r>=0&&c>=0&&r<size&&c<size){ m[r][c]=v; fn[r][c]=1; } };
+
+  const finder = (r,c) => {
+    for(let i=-1;i<=7;i++) for(let j=-1;j<=7;j++){
+      const ring = i>=0&&i<=6&&j>=0&&j<=6 &&
+        (i===0||i===6||j===0||j===6 || (i>=2&&i<=4&&j>=2&&j<=4));
+      put(r+i, c+j, ring?1:0);
+    }
+  };
+  finder(0,0); finder(0,size-7); finder(size-7,0);
+
+  for(let i=8;i<size-8;i++){                 // timing
+    const v = (i%2===0)?1:0;
+    put(6,i,v); put(i,6,v);
+  }
+  for(const r of QR_ALIGN[version]) for(const c of QR_ALIGN[version]){
+    if((r<=8&&c<=8) || (r<=8&&c>=size-9) || (r>=size-9&&c<=8)) continue;
+    for(let i=-2;i<=2;i++) for(let j=-2;j<=2;j++)
+      put(r+i, c+j, Math.max(Math.abs(i),Math.abs(j))!==1 ? 1 : 0);
+  }
+  put(size-8, 8, 1);                          // dark module
+
+  // reserve the format-information cells so data placement skips them
+  const fmtCells = [];
+  for(let i=0;i<15;i++){
+    let a, b;
+    if(i<6)       a=[8,i];
+    else if(i===6)a=[8,7];
+    else if(i===7)a=[8,8];
+    else if(i===8)a=[7,8];
+    else          a=[14-i,8];
+    // i=7 lands on (size-8,8), which is the permanent dark module — copy B
+    // switches to the horizontal run one step earlier than copy A.
+    if(i<7)       b=[size-1-i,8];
+    else          b=[8,size-15+i];
+    fmtCells.push([a,b]);
+    fn[a[0]][a[1]] = 1;
+    fn[b[0]][b[1]] = 1;
+  }
+
+  /* ---- data placement, zigzag from bottom-right ---- */
+  let dir = -1, row = size-1, bi = 0;
+  for(let col = size-1; col > 0; col -= 2){
+    if(col === 6) col--;                       // skip the vertical timing line
+    for(;;){
+      for(let k=0;k<2;k++){
+        const c = col-k;
+        if(!fn[row][c]){
+          const byteI = bi >> 3, bitI = 7 - (bi & 7);
+          m[row][c] = byteI < stream.length ? (stream[byteI] >> bitI) & 1 : 0;
+          bi++;
+        }
+      }
+      row += dir;
+      if(row < 0 || row >= size){ row -= dir; dir = -dir; break; }
+    }
+  }
+
+  /* ---- pick the mask with the lowest penalty ---- */
+  let best = null, bestScore = Infinity;
+  for(let mask=0; mask<8; mask++){
+    const t = m.map(r => Uint8Array.from(r));
+    for(let r=0;r<size;r++) for(let c=0;c<size;c++)
+      if(!fn[r][c] && QR_MASK[mask](r,c)) t[r][c] ^= 1;
+    const f = formatBits(mask);
+    fmtCells.forEach(([a,b], i) => {
+      const bit = (f >> (14-i)) & 1;   // format word is placed MSB first
+      t[a[0]][a[1]] = bit;
+      t[b[0]][b[1]] = bit;
+    });
+    t[size-8][8] = 1;                          // dark module is never masked
+    const score = qrPenalty(t);
+    if(score < bestScore){ bestScore = score; best = t; }
+  }
+  return best;
+}
+
+/* Always dark-on-light regardless of theme — a QR inverted or drawn on a
+   mid-tone background will not scan. Module size is forced to whole
+   pixels so edges stay crisp after export scaling. */
+function drawQR(ctx, text, x, y, box, dark = "#0B2E1E", light = "#FDF6E3"){
+  const mtx = qrEncode(text);
+  const n = mtx.length, quiet = 4, span = n + quiet*2;
+  const s = Math.max(1, Math.floor(box / span));
+  const used = s * span;
+  const ox = x + Math.round((box - used)/2);
+  const oy = y + Math.round((box - used)/2);
+
+  ctx.fillStyle = light;
+  ctx.fillRect(x, y, box, box);
+  ctx.fillStyle = dark;
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++)
+    if(mtx[r][c]) ctx.fillRect(ox + (c+quiet)*s, oy + (r+quiet)*s, s, s);
+  return used;
 }
 
 /* =====================================================================
@@ -840,34 +1108,52 @@ function renderPass(m, scale = 1){
   ctx.beginPath(); ctx.arc(cardX+cardW, perfY, 17, 0, Math.PI*2); ctx.fill();
   ctx.globalCompositeOperation = "source-over";
 
-  /* -- stub ------------------------------------------------------- */
+  /* -- stub -------------------------------------------------------
+     QR on the right, resolving to this pass's own /s/<id> page — that's
+     what makes the card verifiable rather than decorative. The barcode
+     stays as document texture. */
+  const QRBOX = 156;
+  const qrX = cardX + cardW - 40 - QRBOX, qrY = perfY + 44;
+  const leftW = qrX - (cardX+40) - 26;
+
   let sy = perfY + 52;
-  const col = (label, value, x, align = "left", colour = C.text) => {
+  const col = (label, value, x, colour = C.text, px = 26) => {
     ctx.fillStyle = dim(.66);
     ctx.font = `400 12px 'JetBrains Mono', monospace`;
-    tracked(ctx, label, x, sy, 2, align);
+    tracked(ctx, label, x, sy, 2);
     ctx.fillStyle = colour;
-    ctx.font = `700 26px 'JetBrains Mono', monospace`;
-    tracked(ctx, value, x, sy+34, 1.2, align);
+    ctx.font = `700 ${px}px 'JetBrains Mono', monospace`;
+    tracked(ctx, value, x, sy+32, 1.2);
   };
   col("PASS NO.", serial(m.name), cardX+40);
-  col("VALID",    EVENT,          cardX+cardW-40, "right", C.accent);
+  sy += 66;
+  col("VALID", EVENT, cardX+40, C.accent, 23);
+  sy += 62;
 
-  sy += 78;
   ctx.fillStyle = dim(.66);
   ctx.font = `400 12px 'JetBrains Mono', monospace`;
   tracked(ctx, `ADMIT ONE OF ${SEATS}`, cardX+40, sy, 2);
 
   // barcode, seeded from the serial so it's stable per person
-  const bcX = cardX+40, bcY = sy+16, bcW = cardW-80, bcH = 62;
+  const bcX = cardX+40, bcY = sy+14, bcH = 46;
   let seed = hash(serial(m.name)), bx = bcX;
-  ctx.fillStyle = C.onDark ? C.text : C.text;
-  while(bx < bcX+bcW-3){
+  ctx.fillStyle = C.text;
+  while(bx < bcX + leftW - 3){
     seed = (seed * 1103515245 + 12345) & 0x7fffffff;
     const w = 2 + (seed % 6);
     if((seed >> 4) % 3 !== 0) ctx.fillRect(bx, bcY, w, bcH);
     bx += w + 2 + ((seed >> 8) % 4);
   }
+
+  // verification QR
+  try{
+    drawQR(ctx, verifyUrl(), qrX, qrY, QRBOX);
+    ctx.fillStyle = dim(.66);
+    ctx.font = `400 11px 'JetBrains Mono', monospace`;
+    ctx.textAlign = "center";
+    tracked(ctx, "SCAN TO VERIFY", qrX + QRBOX/2, qrY + QRBOX + 20, 1.8, "center");
+    ctx.textAlign = "left";
+  }catch(_){ /* payload too long — card still renders without the QR */ }
 
   ctx.fillStyle = C.accent;
   ctx.font = `700 25px 'JetBrains Mono', monospace`;
@@ -1350,7 +1636,8 @@ async function uploadShareCard(){
     const r = await fetch("/api/share", {
       method:"POST",
       headers:{ "content-type":"application/json" },
-      body: JSON.stringify({ image: b64 }),
+      // The id is the one the QR on the card already points at
+      body: JSON.stringify({ image: b64, id: state.shareId }),
       signal: ctrl.signal,
     });
     if(!r.ok) return null;
@@ -1362,6 +1649,25 @@ async function uploadShareCard(){
 
 const intentUrl = (text) =>
   "https://twitter.com/intent/tweet?text=" + encodeURIComponent(text);
+
+/* X's web intent has never supported attaching media — there is no
+   parameter for it, and the only programmatic route is the API with OAuth,
+   which would mean the login wall the brief rules out. The clipboard is
+   the closest thing: put the PNG on it and the user pastes into the
+   composer with one keystroke.
+
+   Must run before any await — Safari drops transient activation across
+   promise boundaries and silently refuses the write. */
+function copyImageToClipboard(blob){
+  try{
+    if(!navigator.clipboard || !window.ClipboardItem) return Promise.resolve(false);
+    // Chrome only accepts image/png on the clipboard
+    if(blob.type !== "image/png") return Promise.resolve(false);
+    return navigator.clipboard
+      .write([new ClipboardItem({ "image/png": blob })])
+      .then(() => true, () => false);
+  }catch(_){ return Promise.resolve(false); }
+}
 
 /* "Post to X" always opens X. It never calls navigator.share, because
    Windows and macOS support that API too and their share sheets contain
@@ -1386,6 +1692,10 @@ $("#btnX").addEventListener("click", async () => {
   }
 
   btn.disabled = true; btn.textContent = "Preparing…";
+
+  // Fire the clipboard write immediately, while the click is still "fresh"
+  const copying = state.blob ? copyImageToClipboard(state.blob) : Promise.resolve(false);
+
   try{
     const id   = await uploadShareCard();
     const text = caption(id ? `${SITE}/s/${id}` : undefined);
@@ -1394,7 +1704,10 @@ $("#btnX").addEventListener("click", async () => {
     if(win) win.location.href = url;
     else    window.open(url, "_blank");   // popup blocked: try once more
 
-    if(id){
+    const copied = await copying;
+    if(copied){
+      toast("Image copied — press Ctrl+V in the composer to attach it");
+    }else if(id){
       // The link preview carries the image, so don't also dump a file in
       // Downloads — two things happening at once reads as a bug.
       toast("X composer open — the card shows once you post");

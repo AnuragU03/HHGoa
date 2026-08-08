@@ -14,6 +14,7 @@ import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import jsQR from "jsqr";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..");
@@ -28,6 +29,7 @@ globalThis.document = {
   },
 };
 globalThis.performance = globalThis.performance ?? { now: () => Date.now() };
+globalThis.self = globalThis.self ?? { crypto: globalThis.crypto };
 
 /* ---------- pull the render code out of index.html ---------- */
 const html = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -41,8 +43,9 @@ const renderSrc = script.slice(START, script.lastIndexOf("/* ===", END));
 const mod = new Function(`
   ${renderSrc}
   return { renderPass, renderPFP, renderTeam, renderShareCard, drawCover, fitText, wordmark,
-           builderClass, serial, contactsOf, blankMember,
-           CLASSES, CONTACT_DEFS, HASHTAG, PASS_W, PASS_H, OG_W, OG_H, THEMES,
+           builderClass, serial, contactsOf, blankMember, qrEncode, drawQR,
+           newShareId, verifyUrl, state,
+           CLASSES, CONTACT_DEFS, HASHTAG, SITE, PASS_W, PASS_H, OG_W, OG_H, THEMES,
            setTheme: (n) => { C = THEMES[n]; }, themeName: () => C.label };
 `)();
 
@@ -183,6 +186,78 @@ check("share card is 1200x630 for every mode and under the 4.5MB body cap", () =
     sizes.push(`${mode} ${Math.round(jpeg.length / 1024)}KB`);
   }
   return sizes.join(", ");
+});
+
+/* 1d — the QR must actually scan. A QR that only looks like a QR is
+   worse than none, so this decodes the rendered pixels back. */
+function decodeQR(cv) {
+  const ctx = cv.getContext("2d");
+  const d = ctx.getImageData(0, 0, cv.width, cv.height);
+  const r = jsQR(new Uint8ClampedArray(d.data), cv.width, cv.height);
+  return r ? r.data : null;
+}
+
+check("QR decodes back to the exact URL across versions 2-6", () => {
+  const urls = [
+    "https://example.com/s/a",                                             // v2
+    `${mod.SITE}/s/pf1vTAERxy9Q`,                                          // v4, real shape
+    `${mod.SITE}/s/aB3-_xY7zQ01`,
+    "https://a-much-longer-custom-domain-for-testing.example.co.in/s/ZZZZZZZZZZZZ",
+  ];
+  const seen = [];
+  for (const url of urls) {
+    const box = 480;
+    const cv = createCanvas(box, box);
+    mod.drawQR(cv.getContext("2d"), url, 0, 0, box);
+    const got = decodeQR(cv);
+    if (got !== url) throw new Error(`"${url}" -> ${got === null ? "NO DECODE" : `"${got}"`}`);
+    seen.push("v" + (mod.qrEncode(url).length - 17) / 4);
+  }
+  return seen.join(", ");
+});
+
+check("QR still scans at the size it is drawn on the card", () => {
+  // 156px box on a 1080-wide design; also check the 2x export path
+  const url = `${mod.SITE}/s/pf1vTAERxy9Q`;
+  const out = [];
+  for (const box of [156, 312]) {
+    const cv = createCanvas(box, box);
+    mod.drawQR(cv.getContext("2d"), url, 0, 0, box);
+    if (decodeQR(cv) !== url) throw new Error(`fails to decode at ${box}px`);
+    out.push(`${box}px`);
+  }
+  save((() => { const c = createCanvas(312, 312); mod.drawQR(c.getContext("2d"), url, 0, 0, 312); return c; })(), "14-qr.png");
+  return out.join(", ") + " both decode";
+});
+
+check("QR survives being composited into the full pass", () => {
+  // Crop the QR region out of a rendered 2x pass and decode it in place —
+  // this catches theme colours or overlays breaking scannability.
+  mod.setTheme("goa");
+  const pass = mod.renderPass(M("Kedar J", "ts · rust", PHOTOS.square), 2);
+  const QRBOX = 156 * 2, PAD = 46 * 2;
+  const cardW = mod.PASS_W * 2 - PAD * 2;
+  const perfY = PAD + (mod.PASS_H * 2 - PAD * 2) - 300 * 2;
+  const x = PAD + cardW - 40 * 2 - QRBOX, y = perfY + 44 * 2;
+
+  const crop = createCanvas(QRBOX, QRBOX);
+  crop.getContext("2d").drawImage(pass, x, y, QRBOX, QRBOX, 0, 0, QRBOX, QRBOX);
+  save(crop, "15-qr-from-card.png");
+
+  const got = decodeQR(crop);
+  if (got !== mod.verifyUrl()) throw new Error(`decoded ${got === null ? "nothing" : `"${got}"`}`);
+  return `scanned out of the card: ${got}`;
+});
+
+check("share ids are unique, URL-safe and the right length", () => {
+  const ids = new Set();
+  for (let i = 0; i < 3000; i++) {
+    const id = mod.newShareId();
+    if (!/^[A-Za-z0-9_-]{12}$/.test(id)) throw new Error("bad id shape: " + id);
+    ids.add(id);
+  }
+  if (ids.size !== 3000) throw new Error(`${3000 - ids.size} collisions in 3000`);
+  return "3000 unique, 12 chars, base64url";
 });
 
 check("wordmark lockup renders and returns a sane width", () => {

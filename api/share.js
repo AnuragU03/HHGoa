@@ -2,12 +2,18 @@ import { put } from "@vercel/blob";
 import { randomBytes } from "node:crypto";
 
 /**
- * POST { image: "<base64 jpeg>" } -> { id }
+ * POST { image: "<base64 jpeg>", id?: "<12 chars>" } -> { id }
  *
  * Stores the 1200x630 share card so /s/<id> can serve it as an og:image.
  * The client sends the small share card, not the 2x download asset —
  * Vercel caps function request bodies at 4.5MB.
+ *
+ * The client supplies the id because the card's QR code has to encode its
+ * own /s/<id> URL, and the card is rendered before it is uploaded. Ids are
+ * 12 random base64url chars (~71 bits), so they are neither guessable nor
+ * realistically collidable. Anything malformed is replaced server-side.
  */
+const ID_RE = /^[A-Za-z0-9_-]{8,32}$/;
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("allow", "POST");
@@ -29,7 +35,9 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "not a jpeg" });
     }
 
-    const id = randomBytes(6).toString("base64url");
+    const asked = (req.body && req.body.id) || "";
+    const id = ID_RE.test(asked) ? asked : randomBytes(9).toString("base64url").slice(0, 12);
+
     await put(`frames/${id}.jpg`, data, {
       access: "public",
       contentType: "image/jpeg",

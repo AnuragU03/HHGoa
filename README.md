@@ -89,6 +89,8 @@ Long names are handled by measuring and shrinking (`fitText`) rather than trunca
 
 ### Smaller things
 
+- **The QR is real, and verified as such.** Each pass carries a QR resolving to its own `/s/<id>` page, so the card can be checked rather than just admired. The encoder is written into the file — byte mode, ECC level M, versions 1–6, Reed-Solomon over GF(256), mask chosen by the spec's four penalty rules — rather than pulled from a CDN, specifically so the test suite can decode its own output with `jsQR`. A QR that merely looks like a QR is worse than no QR, and the first implementation didn't scan: the format-information word is placed MSB-first, and its second copy skips the permanent dark module. Both bugs were invisible to the eye and obvious to a decoder.
+- **The share id is minted client-side.** The QR has to encode its own URL, but the id wouldn't normally exist until after upload — and the card is rendered before that. So the client generates 12 random base64url characters (~71 bits) and hands them to the server as the blob pathname. Not guessable, not realistically collidable, and it collapses what would otherwise be a render → upload → re-render → re-upload cycle.
 - **Deterministic identity.** Builder class and pass number are an FNV-1a hash of name + stack, so the same person always gets the same card. Random assignment would mean you couldn't regenerate your own pass.
 - **Devanagari is pinned, not inherited.** Space Grotesk has no Devanagari glyphs, so the गोवा badge would fall back per-OS — or render tofu. Noto Sans Devanagari is loaded explicitly and awaited before first paint. Same reason the contact icons are drawn vectors rather than emoji: emoji rasterize differently on every platform.
 - **Blob stays hot.** `navigator.share` has to be called inside a user gesture; awaiting `toBlob` inside the click handler gets the share blocked in Safari. The export blob is re-cached after every render so the handler can fire immediately.
@@ -105,6 +107,8 @@ The brief allows either a directly attached image *or* a link whose preview show
 |---|---|
 | **Post to X** | Always opens the X composer, on every platform. Uploads a purpose-built 1200×630 share card to Blob storage and pre-fills a `/s/<id>` link whose `og:image` is *that user's* card, so the tweet previews the real graphic. |
 | **Share** | Hands the image file to the OS share sheet. On a phone that sheet contains X, Instagram and LinkedIn, so this is the best mobile path — the real file gets attached. |
+
+**X web intents cannot attach media.** There is no parameter for it and never has been; the only programmatic route is the API with OAuth, which would mean exactly the login wall the brief rules out. So there are three paths, best-first: `navigator.share` on mobile attaches the real file; on desktop the image goes to the **clipboard** so one `Ctrl+V` attaches it in the composer; and the pre-filled link previews the card regardless. The clipboard write fires before any `await` — Safari drops transient activation across promise boundaries and silently refuses it otherwise.
 
 **"Post to X" deliberately never calls `navigator.share`.** Desktop Chrome and Edge on Windows support the API, but their share sheets contain Paint and Nearby Sharing, not X — so feature-detecting `canShare` and treating it as "this must be a phone" sends desktop users to the wrong place entirely. A button labelled *Post to X* has to open X.
 
@@ -164,6 +168,8 @@ npm test
 
 - all three modes render at the correct dimensions **in both themes**, including the 2× export
 - the 1200×630 share card renders for every mode and stays under the function body limit
+- **the QR decodes back to the exact URL** — standalone across versions 2–6, at both 156px and 312px, and cropped straight out of a fully composited 2× pass so theme colours can't quietly break scannability
+- share ids are unique across 3000 draws, 12 chars, URL-safe
 - contact rows scale 0→4 and whitespace-only input never creates an empty row
 - the empty first-paint state doesn't throw
 - `drawCover` fills the slot and preserves aspect ratio across 1:1, 9:16, 16:9, 4:1 and sub-slot-size inputs
