@@ -254,6 +254,24 @@ const INTERACT = `(async function(){
   await wait(900);
   out.idleRepaints = window.__htPaints ? window.__htPaints() - p0 : -1;
 
+  /* --- the screened ground --- */
+  const fld = document.querySelector(".h-field");
+  out.fieldPresent = !!fld;
+  out.heroScreened = document.querySelector("#hero").classList.contains("screened");
+  out.fieldPE      = fld ? getComputedStyle(fld).pointerEvents : "";
+  // A full-bleed canvas that took pointer events would swallow the nav.
+  out.ctaHit = (() => {
+    const c = document.querySelector("#heroCta").getBoundingClientRect();
+    const el = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2);
+    return !!(el && el.closest("#heroCta"));
+  })();
+  // the loupe has to actually repaint when the pointer moves over the hero
+  const pl0 = window.__htPaints ? window.__htPaints() : 0;
+  document.querySelector("#hero").dispatchEvent(
+    new PointerEvent("pointermove", { clientX: 420, clientY: 300, bubbles: true }));
+  await wait(500);
+  out.loupePaints = (window.__htPaints ? window.__htPaints() : 0) - pl0;
+
   /* --- the rotation advances and re-keys the record line --- */
   const first = out.recordText;
   document.querySelectorAll(".h-scale button")[3].click();
@@ -608,6 +626,17 @@ check("the rotation scale is complete, labelled and single-current", () => {
   assert(acts.barsLabelled, "a scale bar is missing its `Show <designation>` label");
   assert(acts.plateHidden, ".h-disc is not aria-hidden — the canvas is decoration");
   return `${acts.scaleBars} bars, one current, canvas hidden from AT`;
+});
+
+check("the hero ground is screened and stays out of the pointer's way", () => {
+  assert(acts.fieldPresent, ".h-field is missing — the ground was never screened");
+  assert(acts.heroScreened,
+    "#hero never got `screened`, so the CSS dot field is still stacked under the canvas");
+  assert(acts.fieldPE === "none",
+    `.h-field has pointer-events: ${acts.fieldPE} — a full-bleed canvas will swallow the nav`);
+  assert(acts.ctaHit, "#heroCta is not the top element at its own centre — something covers it");
+  assert(acts.loupePaints > 0, "moving the pointer over the hero repainted nothing — no loupe");
+  return `screened, pointer-events none, ${acts.loupePaints} loupe repaints`;
 });
 
 check("choosing a subject re-screens and re-keys the record line", () => {

@@ -209,6 +209,17 @@
     mask-image:linear-gradient(transparent, #000 88%);
     opacity:.30;pointer-events:none;
   }
+  .h-field{
+    position:absolute;inset:0;width:100%;height:100%;
+    z-index:1;pointer-events:none;
+    /* the ambient drift moves with the field once the field is the canvas */
+    animation:hDrift 40s linear infinite alternate;
+  }
+  /* Once the canvas has painted, the CSS field it replaces gets out of the
+     way — two dot fields stacked is one too many. ::after stays: it is the
+     lime band low in the hero, and the screened field deliberately never
+     reaches the coverage that would print a spot plate. */
+  #hero.screened::before{ background-image:none }
   .h-nav{
     position:relative;z-index:2;display:flex;align-items:center;gap:14px;
     padding:20px clamp(16px,4vw,44px);
@@ -737,6 +748,11 @@
 
 <!-- ===================== HERO ===================== -->
 <section id="hero">
+  <!-- The screened ground. Decoration, pointer-events:none — a full-bleed
+       canvas that took pointer events would swallow every click meant for
+       the nav. #hero::before carries the same field in CSS until this
+       paints, and for anyone without JS. -->
+  <canvas class="h-field" aria-hidden="true"></canvas>
   <nav class="h-nav">
     <div class="h-studio">Goa Entry Visa<small>Unofficial · Open Trials</small></div>
     <div class="h-navspace">
@@ -2343,6 +2359,29 @@ const HT_PLATES = {
     ctx.globalCompositeOperation = "source-over";
   },
 
+  /* The hero's own ground. Not an object — a soft field whose coverage
+     falls off the way the CSS mask it replaces did: dense high and centre,
+     paper at the edges, with a second rise along the bottom where the lime
+     band used to sit. Screened, this is a real halftone rather than a
+     tiled gradient, and the loupe has something to magnify. */
+  field(ctx, w, h){
+    /* Coverage here is TINY. The CSS field this replaces is a 1.4px dot on a
+       15px grid — about 3% ink. At the pitch a full-viewport canvas gets,
+       0.6 coverage produces 13px dots on a 16px grid: the hero fills in
+       solid and every word on it stops being readable. Peak 0.12 keeps the
+       dots at roughly 3px.
+
+       It also never reaches 0.5, so the spot plate correctly never fires —
+       a ground has no shadows. The lime lower band stays in CSS. */
+    const g = ctx.createRadialGradient(w * 0.5, h * 0.26, 0,
+                                       w * 0.5, h * 0.26, Math.max(w, h) * 0.62);
+    g.addColorStop(0,    "rgba(0,0,0,0.048)");
+    g.addColorStop(0.45, "rgba(0,0,0,0.026)");
+    g.addColorStop(1,    "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  },
+
   propeller(ctx, w, h, p){
     const R = Math.min(w, h) * (0.30 + 0.16 * p), cx = w / 2, cy = h / 2;
     ctx.fillStyle = "#000";
@@ -2453,7 +2492,10 @@ function htFromImage(ctx, src, w, h){
    Owns one canvas: two lattices, two coverage buffers, a mix, and a loupe.
    Changing subject re-screens; it never cross-fades. */
 function htScreen(canvas, opts){
-  const o = Object.assign({ cell: 5, sigma: 132, paper: null }, opts || {});
+  const o = Object.assign({
+    cell: 5, sigma: 132, paper: null,
+    black: HT_BLACK, spot: HT_SPOT,
+  }, opts || {});
   const ctx = canvas.getContext("2d");
   const src = document.createElement("canvas");
   const sctx = src.getContext("2d", { willReadFrequently: true });
@@ -2467,8 +2509,8 @@ function htScreen(canvas, opts){
      spot plate from the black plate's samples prints diagonal streaks
      across bare paper. */
   const plates = [
-    { deg:45, colour:HT_BLACK, k:HT_K_BLACK, shadow:false, lat:null, from:null, to:null },
-    { deg:15, colour:HT_SPOT,  k:HT_K_SPOT,  shadow:true,  lat:null, from:null, to:null },
+    { deg:45, colour:o.black, k:HT_K_BLACK, shadow:false, lat:null, from:null, to:null },
+    { deg:15, colour:o.spot,  k:HT_K_SPOT,  shadow:true,  lat:null, from:null, to:null },
   ];
 
   // loupe: real position and amplitude, plus the eased values that are drawn
@@ -2504,7 +2546,9 @@ function htScreen(canvas, opts){
     }else{
       HT_PLATES[sub.plate](sctx, src.width, src.height, sub.param ?? 0.5);
       sctx.setTransform(1, 0, 0, 1, 0, 0);
-      htRake(sctx, src.width, src.height);
+      // A plate that is already a gradient has its own modelling and does
+      // not want a raking light on top.
+      if(sub.rake !== false) htRake(sctx, src.width, src.height);
     }
     return sctx.getImageData(0, 0, src.width, src.height);
   }
@@ -2607,13 +2651,21 @@ function htScreen(canvas, opts){
     paint();
   }
 
+  /* The pointer is fed in rather than read off the canvas, because a
+     full-bleed field canvas has to be pointer-events:none or it swallows
+     every click meant for the nav underneath it. */
+  function pointer(clientX, clientY){
+    const r = canvas.getBoundingClientRect();
+    lp.tx = clientX - r.left; lp.ty = clientY - r.top; lp.ta = 1;
+    kick();
+  }
+  function leave(){ lp.ta = 0; kick(); }
+
   if(!REDUCED){
-    canvas.addEventListener("pointermove", e => {
-      const r = canvas.getBoundingClientRect();
-      lp.tx = e.clientX - r.left; lp.ty = e.clientY - r.top; lp.ta = 1;
-      kick();
-    });
-    canvas.addEventListener("pointerleave", () => { lp.ta = 0; kick(); });
+    if(o.pointerTarget !== false){
+      canvas.addEventListener("pointermove", e => pointer(e.clientX, e.clientY));
+      canvas.addEventListener("pointerleave", leave);
+    }
     if(window.ResizeObserver){
       let rt = 0;
       new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(resize, 120); })
@@ -2621,7 +2673,7 @@ function htScreen(canvas, opts){
     }
   }
 
-  return { show, resize, measure };
+  return { show, resize, measure, pointer, leave };
 }
 
 /* ---------- hero subject ----------
@@ -2645,6 +2697,30 @@ const HT_SUBJECTS = [
 const HT_DWELL = 3600;
 
 let htHero = null, htIndex = 0, htTimer = 0;
+
+/* The hero's ground, screened. Ink is gold and lime, not the disc's dark
+   pair: a dot screen is only as legible as its ink against the paper, and
+   the paper here is deep green. */
+function heroField(){
+  const canvas = $(".h-field");
+  if(!canvas) return;
+  const field = htScreen(canvas, {
+    cell: 9, sigma: 150, pointerTarget: false,
+    black: "#FFD400", spot: "#8FBB2C",
+  });
+  if(!field.measure()) return;
+  field.show({ plate:"field", rake:false }, true);
+  $("#hero").classList.add("screened");
+
+  // A loupe is a mouse affordance. On touch, pointermove fires throughout a
+  // scroll, so wiring it there repaints a full-bleed canvas on every scroll
+  // frame for a magnifier nobody can aim.
+  if(!REDUCED && matchMedia("(pointer: fine)").matches){
+    const hero = $("#hero");
+    hero.addEventListener("pointermove", e => field.pointer(e.clientX, e.clientY));
+    hero.addEventListener("pointerleave", () => field.leave());
+  }
+}
 
 function heroSubject(){
   const disc = $(".h-disc");
@@ -2728,8 +2804,9 @@ function buildScale(){
    block on them: a font that never resolves must not cost the hero its
    subject. Called below, once REDUCED exists. */
 function scheduleHeroSubject(){
-  if(REDUCED) return heroSubject();
-  const start = () => setTimeout(heroSubject, 900);   // after the entrance commits
+  const run = () => { heroField(); heroSubject(); };
+  if(REDUCED) return run();
+  const start = () => setTimeout(run, 900);           // after the entrance commits
   if(document.fonts && document.fonts.ready){
     Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]).then(start);
   }else{

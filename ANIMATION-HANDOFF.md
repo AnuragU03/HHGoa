@@ -178,6 +178,58 @@ Things that will bite whoever touches this next:
 **Open:** whether mobile should get the disc at the cost of dropping two
 feature chips. Not decided.
 
+### A3. Halftone screen
+
+**Added 2026-08-09.** Spec:
+`docs/superpowers/plans/2026-08-09-halftone-screen.md`.
+
+Every image in the hero is printed, not photographed: a source plate is
+rasterised once to a ~300px offscreen canvas, then re-screened as a
+two-colour dot lattice — black at 45°, spot at 15°.
+
+Six rules, and getting any of them wrong is visible immediately:
+
+1. `r = pitch * k * sqrt(coverage)`. Dot **area** tracks ink. Feeding
+   coverage in directly reads as a scatter plot, not a print.
+2. Two lattices at two angles, or the rosette moirés.
+3. The spot plate prints only in shadow (`c > 0.5`, rescaled) and finer
+   (0.46 vs 0.53). That is what colours the dense centre while the edges
+   stay pure black.
+4. `pitch = max(cell, sqrt(w*h / 4600))` caps the dot count.
+5. One `beginPath()` and one `fill()` per plate, `moveTo(x+r, y)` before
+   each `arc()`. A `fill()` per dot drops frames.
+6. Skip `c <= 0.012` and `r < 0.22`.
+
+Things that already went wrong here:
+
+- **Each plate needs its own coverage array.** Sampling on the 45° lattice
+  and drawing the 15° plate from it printed diagonal magenta streaks across
+  bare paper — the positions mean nothing to each other.
+- **The raking light must be `destination-out`.** `source-atop`'s output
+  alpha is the backdrop's by definition, so it changes colour and leaves the
+  alpha channel — the only thing sampled — untouched. Without the light a
+  drawn silhouette is binary and screens as a stencil.
+- **Coverage for the ground is tiny.** The field replaces a 1.4px dot on a
+  15px grid, about 3% ink. At 0.6 coverage a full-viewport canvas produces
+  13px dots on a 16px grid and the hero fills in solid — every word on it
+  becomes unreadable. Peak is 0.048.
+- **Freeze before you resample.** `covFrom` is frozen from the current
+  interpolation *first*, then the new subject is sampled. That is what makes
+  an interrupted transition continue rather than snap.
+- **The loop must stop.** `requestAnimationFrame` runs only while `mix < 1`
+  or the loupe is settling. `paint()` increments `window.__htPaints` purely
+  so the probe can assert zero repaints while idle.
+- **The field canvas is `pointer-events: none`** and the loupe is fed
+  coordinates from `#hero`. A full-bleed canvas that took pointer events
+  would swallow every click meant for the nav — the probe hit-tests
+  `#heroCta` for exactly this.
+- **The loupe is wired only for `(pointer: fine)`.** On touch, `pointermove`
+  fires throughout a scroll, which would repaint a full-bleed canvas on
+  every scroll frame for a magnifier nobody can aim.
+
+Canvas colours are literal hex — CSS custom properties do not reach a 2D
+context. Re-plate by hand if a token moves.
+
 ### B. Ambient — continuous, after entrance
 
 Keep this nearly free. Two layers maximum.
@@ -355,7 +407,7 @@ CDN must be `cdnjs.cloudflare.com` or `cdn.jsdelivr.net`, loaded `defer`, and th
 
 ```bash
 npm test       # render harness — must stay 22/22 (animation JS below the RENDER LOOP marker)
-npm run probe  # scroll + interaction probe — must stay 29/29
+npm run probe  # scroll + interaction probe — must stay 33/33
 ```
 
 The probe runs four Chrome passes: scroll state at 1280 and 390, a
