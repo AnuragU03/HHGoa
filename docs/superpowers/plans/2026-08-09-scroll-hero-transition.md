@@ -38,7 +38,7 @@ Builds the browser-side check this feature will be developed against. Every asse
 - Consumes: nothing.
 - Produces: `npm run probe` — exits 0 on pass, 1 on failure, 0 with a SKIPPED notice when no Chrome binary is found. Later tasks add assertions to the `CASES` array in this file.
 
-- [ ] **Step 1: Write the probe harness**
+- [x] **Step 1: Write the probe harness**
 
 Create `test/scroll-probe.mjs`:
 
@@ -261,7 +261,7 @@ console.log(`  ${pass}/${results.length} passed\n`);
 process.exit(pass === results.length ? 0 : 1);
 ```
 
-- [ ] **Step 2: Add the npm script**
+- [x] **Step 2: Add the npm script**
 
 In `package.json`, add to `"scripts"`:
 
@@ -269,17 +269,17 @@ In `package.json`, add to `"scripts"`:
 "probe": "node test/scroll-probe.mjs"
 ```
 
-- [ ] **Step 3: Run the probe against current code**
+- [x] **Step 3: Run the probe against current code**
 
 Run: `npm run probe`
 Expected: **6/6 passed**. Every assertion describes behaviour that already holds. If `#preview carries no transform` fails now, stop — something is already wrong.
 
-- [ ] **Step 4: Run the render harness**
+- [x] **Step 4: Run the render harness**
 
 Run: `npm test`
 Expected: `22/22 passed`
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add test/scroll-probe.mjs package.json
@@ -309,7 +309,7 @@ Removes § C of the old handoff spec. After this task the page has no hero→app
 - Consumes: `REDUCED` (`index.html:1830`, `const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches`).
 - Produces: `.hero-stage` wrapper element and an `#app` with no `hidden` attribute — Task 3 attaches the timeline to both. `enterApp()` keeps its name and stays bound to `#heroCta`.
 
-- [ ] **Step 1: Add the red assertion**
+- [x] **Step 1: Add the red assertion**
 
 In `test/scroll-probe.mjs`, add after the `reduced motion leaves the canvas visible` check:
 
@@ -321,16 +321,16 @@ check("the form is reachable by scrolling, without clicking Create", () => {
 });
 ```
 
-- [ ] **Step 2: Run the probe to verify it fails**
+- [x] **Step 2: Run the probe to verify it fails**
 
 Run: `npm run probe`
 Expected: **6/7**, failing with `#app still carries the hidden attribute`.
 
-- [ ] **Step 3: Delete the click-transition CSS**
+- [x] **Step 3: Delete the click-transition CSS**
 
 Delete `index.html` lines 325-346 entirely — the whole `/* ---------- C. hero -> app ---------- */` block through `#app.entering .stage {animation-delay:360ms}`, including the `heroOut`, `appIn` and `riseIn` keyframes.
 
-- [ ] **Step 4: Replace the hidden-state rules**
+- [x] **Step 4: Replace the hidden-state rules**
 
 Replace `index.html:283-284`:
 
@@ -347,7 +347,7 @@ with:
      display:none cannot participate in a scroll timeline. */
 ```
 
-- [ ] **Step 5: Wrap the hero in a scroll stage**
+- [x] **Step 5: Wrap the hero in a scroll stage**
 
 At `index.html:426`, change:
 
@@ -375,11 +375,11 @@ to:
 </div><!-- /.hero-stage -->
 ```
 
-- [ ] **Step 6: Unhide the app**
+- [x] **Step 6: Unhide the app**
 
 At `index.html:464`, change `<div id="app" hidden>` to `<div id="app">`.
 
-- [ ] **Step 7: Rewrite enterApp**
+- [x] **Step 7: Rewrite enterApp**
 
 Replace `index.html:1872-1901` with:
 
@@ -401,21 +401,21 @@ $("#heroCta").addEventListener("click", enterApp);
 if(location.hash === "#create") $("#app").scrollIntoView({ block:"start" });
 ```
 
-- [ ] **Step 8: Run the probe**
+- [x] **Step 8: Run the probe**
 
 Run: `npm run probe`
 Expected: **7/7 passed**
 
-- [ ] **Step 9: Run the render harness**
+- [x] **Step 9: Run the render harness**
 
 Run: `npm test`
 Expected: `22/22 passed`
 
-- [ ] **Step 10: Check by hand**
+- [x] **Step 10: Check by hand**
 
 Open the page. Confirm: hero renders and its entrance animation still plays; scrolling reveals the form below it; clicking **Create** jumps to the form and focuses the Builder Pass tab; reloading with `#create` lands on the form.
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add index.html test/scroll-probe.mjs
@@ -439,7 +439,7 @@ No motion yet — this isolates the structural change. 22/22, probe 7/7."
 - Consumes: `.hero-stage` and unhidden `#app` from Task 2; `--ease-*` and `--dur-*` tokens from `:root`.
 - Produces: the `--panel` named view timeline, consumed by `#app::before` in Task 4 and `.canvas-hold` in Task 5 via `animation-timeline: --panel`.
 
-- [ ] **Step 1: Add the red assertions**
+- [x] **Step 1: Add the red assertions**
 
 In `test/scroll-probe.mjs`, add after the Task 2 check:
 
@@ -475,14 +475,14 @@ check("reduced motion adds no extra scroll", () => {
 });
 ```
 
-- [ ] **Step 2: Run the probe to verify they fail**
+- [x] **Step 2: Run the probe to verify they fail**
 
 Run: `npm run probe`
 Expected: **7/11**, with `#app is flat at scroll top — the flip is not running` and `.h-body has no transform at the end`.
 
 Note: `reduced motion adds no extra scroll` passes already — it is there to catch the guard-placement mistake introduced in the next step if it is done wrong.
 
-- [ ] **Step 3: Add the scroll block**
+- [x] **Step 3: Add the scroll block**
 
 Insert into `index.html` immediately after the `.h-foot` entrance rule (currently line 323):
 
@@ -535,21 +535,21 @@ Insert into `index.html` immediately after the `.h-foot` entrance rule (currentl
   }
 ```
 
-- [ ] **Step 4: Run the probe**
+- [x] **Step 4: Run the probe**
 
 Run: `npm run probe`
 Expected: **11/11 passed**
 
-- [ ] **Step 5: Run the render harness**
+- [x] **Step 5: Run the render harness**
 
 Run: `npm test`
 Expected: `22/22 passed`
 
-- [ ] **Step 6: Check by hand**
+- [x] **Step 6: Check by hand**
 
 Scroll slowly from the top. The hero should stay pinned while the wordmark block grows and fades, and the panel should swing up from lying-away to upright — **wide at the top, narrow at the bottom**. If the trapezoid is inverted (narrow at top), the `rotateX` sign or `transform-origin` is wrong.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add index.html test/scroll-probe.mjs
@@ -574,7 +574,7 @@ Perspective via the transform function, not the ancestor property, so
 - Consumes: the `--panel` timeline from Task 3; `--lime` from `:root`.
 - Produces: nothing later tasks depend on.
 
-- [ ] **Step 1: Add the red assertion**
+- [x] **Step 1: Add the red assertion**
 
 In `test/scroll-probe.mjs`, add:
 
@@ -589,12 +589,12 @@ check("reflection is present at the top and gone by the end", () => {
 });
 ```
 
-- [ ] **Step 2: Run the probe to verify it fails**
+- [x] **Step 2: Run the probe to verify it fails**
 
 Run: `npm run probe`
 Expected: **11/12**, failing with `reflection opacity at top is 0`.
 
-- [ ] **Step 3: Add the reflection**
+- [x] **Step 3: Add the reflection**
 
 Inside the `@supports` block from Task 3, immediately after the `.h-body { animation-name:heroPush }` line:
 
@@ -633,21 +633,21 @@ Inside the `@supports` block from Task 3, immediately after the `.h-body { anima
     #app{ position:relative }
 ```
 
-- [ ] **Step 4: Run the probe**
+- [x] **Step 4: Run the probe**
 
 Run: `npm run probe`
 Expected: **12/12 passed**
 
-- [ ] **Step 5: Run the render harness**
+- [x] **Step 5: Run the render harness**
 
 Run: `npm test`
 Expected: `22/22 passed`
 
-- [ ] **Step 6: Check by hand**
+- [x] **Step 6: Check by hand**
 
 Scroll slowly. As the panel rises, its upper face should carry a faint mirrored dot field with a lime wash near the hinge, fading out before the panel lands flat. It must be gone by the time the form is usable — a lingering wash over the roster is a bug.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add index.html test/scroll-probe.mjs
@@ -669,7 +669,7 @@ falloff at no per-frame cost. 22/22, probe 12/12."
 - Consumes: the `--panel` timeline from Task 3.
 - Produces: nothing later tasks depend on.
 
-- [ ] **Step 1: Add the red assertions**
+- [x] **Step 1: Add the red assertions**
 
 In `test/scroll-probe.mjs`, add:
 
@@ -692,12 +692,12 @@ check("mobile drops the reflection and eases the tilt", () => {
 });
 ```
 
-- [ ] **Step 2: Run the probe to verify they fail**
+- [x] **Step 2: Run the probe to verify they fail**
 
 Run: `npm run probe`
 Expected: **12/14**, failing with `.canvas-hold opacity at top is 1` and `reflection still rendering at 390px`.
 
-- [ ] **Step 3: Add the canvas reveal and mobile overrides**
+- [x] **Step 3: Add the canvas reveal and mobile overrides**
 
 Inside the `@supports` block, after the `#app{ position:relative }` line:
 
@@ -729,21 +729,21 @@ Inside the `@supports` block, after the `#app{ position:relative }` line:
     }
 ```
 
-- [ ] **Step 4: Run the probe**
+- [x] **Step 4: Run the probe**
 
 Run: `npm run probe`
 Expected: **14/14 passed**
 
-- [ ] **Step 5: Run the render harness**
+- [x] **Step 5: Run the render harness**
 
 Run: `npm test`
 Expected: `22/22 passed`
 
-- [ ] **Step 6: Check by hand at 390px**
+- [x] **Step 6: Check by hand at 390px**
 
 In device emulation at 390×844: no horizontal scroll, the panel tilt is gentler, no reflection, and the pass preview fades in only as the panel lands.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add index.html test/scroll-probe.mjs
@@ -765,7 +765,7 @@ layer drops. 22/22, probe 14/14."
 - Consumes: everything built in Tasks 2-5.
 - Produces: nothing.
 
-- [ ] **Step 1: Replace section C**
+- [x] **Step 1: Replace section C**
 
 In `ANIMATION-HANDOFF.md`, replace the whole `### C. Hero → app — on Create` section with:
 
@@ -796,7 +796,7 @@ property: the property would make its element a containing block for
 `position: fixed` and capture `.sheet` and `.toast`.
 ```
 
-- [ ] **Step 2: Replace the Verification block**
+- [x] **Step 2: Replace the Verification block**
 
 Replace the ```bash npm test ...``` block under `## Verification` with:
 
@@ -807,12 +807,12 @@ npm run probe  # scroll-state probe — must stay 14/14
 ```
 ```
 
-- [ ] **Step 3: Run both suites**
+- [x] **Step 3: Run both suites**
 
 Run: `npm test && npm run probe`
 Expected: `22/22 passed` then `14/14 passed`
 
-- [ ] **Step 4: Walk the spec's manual verify list**
+- [x] **Step 4: Walk the spec's manual verify list**
 
 From the spec's Verification section, confirm by hand the items the probe cannot cover:
 
@@ -822,7 +822,7 @@ From the spec's Verification section, confirm by hand the items the probe cannot
 - 4× CPU throttle: the scrub holds 60fps.
 - LCP not regressed vs `git stash` baseline.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add ANIMATION-HANDOFF.md
