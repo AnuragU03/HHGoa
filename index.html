@@ -169,6 +169,156 @@
   }
   .toast.on{transform:translate(-50%,0)}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* ===================== HERO ===================== */
+  /* The gradient stays green the whole way down. An earlier version faded
+     to lime, which put the body copy on a mid-tone and dropped it to
+     3.7:1 — the bright colour now lives in the solid footer band instead,
+     where dark text sits on it at 6.2:1. */
+  #hero{
+    position:relative;min-height:100dvh;display:flex;flex-direction:column;
+    background:linear-gradient(175deg,#042416 0%,#07472C 50%,#0B5D3B 100%);
+    overflow:hidden;
+  }
+  /* halftone field — two radial-gradient tiles, no image asset needed */
+  #hero::before{
+    content:"";position:absolute;inset:0;
+    background-image:radial-gradient(#FFD400 1.4px, transparent 1.5px);
+    background-size:15px 15px;
+    -webkit-mask-image:radial-gradient(120% 78% at 50% 26%, #000 12%, transparent 68%);
+    mask-image:radial-gradient(120% 78% at 50% 26%, #000 12%, transparent 68%);
+    opacity:.5;pointer-events:none;
+  }
+  #hero::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:52%;
+    background-image:radial-gradient(#8FBB2C 1.6px, transparent 1.7px);
+    background-size:13px 13px;
+    -webkit-mask-image:linear-gradient(transparent, #000 88%);
+    mask-image:linear-gradient(transparent, #000 88%);
+    opacity:.30;pointer-events:none;
+  }
+  .h-nav{
+    position:relative;z-index:2;display:flex;align-items:center;gap:14px;
+    padding:20px clamp(16px,4vw,44px);
+  }
+  .h-studio{
+    font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;
+    letter-spacing:.06em;color:#FFD400;line-height:1.15;text-transform:uppercase;
+  }
+  .h-studio small{display:block;font-size:9.5px;letter-spacing:.30em;color:rgba(255,212,0,.72)}
+  .h-navspace{margin-left:auto;display:flex;align-items:center;gap:10px}
+  a.h-ghost{
+    font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.14em;
+    color:#FDF6E3;text-decoration:none;padding:12px 14px;border-radius:9px;
+    min-height:var(--tap);display:inline-flex;align-items:center;
+  }
+  a.h-ghost:hover{color:#FFD400}
+  a.h-ghost:focus-visible,.h-cta:focus-visible{outline:3px solid #FFD400;outline-offset:3px}
+  .h-cta{
+    all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;
+    justify-content:center;min-height:var(--tap);padding:13px 30px;border-radius:4px;
+    background:#FFD400;color:#0A3B25;font-weight:700;font-size:14px;letter-spacing:.18em;
+    font-family:'JetBrains Mono',monospace;text-transform:uppercase;
+    box-shadow:4px 4px 0 #E8286B;transition:transform .12s, box-shadow .12s;
+  }
+  .h-cta:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #E8286B}
+  .h-cta:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #E8286B}
+
+  .h-body{
+    position:relative;z-index:2;flex:1;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;
+    padding:12px clamp(16px,4vw,44px) 0;
+  }
+  .h-mark{
+    display:flex;align-items:center;justify-content:center;gap:.10em;flex-wrap:wrap;
+    font-family:'Space Grotesk',sans-serif;font-weight:700;
+    font-size:clamp(46px,13.2vw,178px);line-height:.86;letter-spacing:-.035em;
+    color:#FFD400;text-shadow:0 5px 0 rgba(6,40,24,.34);margin:0;
+  }
+  .h-mark .badge{
+    display:inline-flex;align-items:center;justify-content:center;
+    background:#E8286B;color:#FFF3D6;border-radius:.24em;
+    padding:.02em .20em .12em;font-size:.60em;transform:rotate(-3.5deg);
+    box-shadow:0 4px 0 rgba(6,40,24,.30);
+  }
+  .h-bar{
+    margin:clamp(18px,3.4vw,34px) 0 0;width:min(1120px,100%);
+    display:flex;gap:14px;align-items:center;justify-content:space-between;
+    background:rgba(8,50,31,.60);border:1px solid rgba(255,212,0,.34);
+    border-radius:10px;padding:13px 18px;
+    font-family:'JetBrains Mono',monospace;font-size:clamp(10px,1.5vw,13px);
+    letter-spacing:.14em;color:#FFD400;text-transform:uppercase;
+  }
+  .h-bar span:last-child{color:rgba(253,246,227,.78)}
+  .h-sub{
+    margin:22px auto 0;max-width:60ch;color:rgba(253,246,227,.94);
+    font-size:clamp(14px,2.1vw,17px);line-height:1.55;
+  }
+  .h-feats{
+    list-style:none;margin:26px 0 0;padding:0;display:flex;flex-wrap:wrap;
+    gap:9px;justify-content:center;
+  }
+  .h-feats li{
+    font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.09em;
+    color:#0A3B25;background:rgba(255,240,200,.92);padding:8px 13px;border-radius:99px;
+  }
+  .h-foot{
+    position:relative;z-index:2;margin-top:26px;
+    padding:15px clamp(16px,4vw,44px);text-align:center;
+    background:#8FBB2C;border-top:3px solid #FFD400;
+    font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.11em;
+    color:#08331F;font-weight:500;
+  }
+  .h-foot b{font-weight:700}
+  #hero[hidden]{display:none}
+  #app[hidden]{display:none}
+
+  @media(max-width:560px){
+    .h-nav{padding:14px 14px}
+    a.h-ghost{font-size:11px;padding:12px 8px}
+    .h-cta{padding:13px 20px;font-size:13px}
+    .h-bar{flex-direction:column;gap:7px;text-align:center}
+    .h-mark{font-size:clamp(40px,15vw,90px)}
+  }
+
+  /* ===================== SHARE MODAL ===================== */
+  .sheet{
+    position:fixed;inset:0;z-index:200;display:none;
+    align-items:center;justify-content:center;padding:20px;
+    background:rgba(4,16,10,.72);backdrop-filter:blur(3px);
+  }
+  .sheet[open]{display:flex}
+  .sheet-card{
+    background:#FDF6E3;color:#0A3B25;border-radius:16px;padding:26px 24px 22px;
+    width:min(460px,100%);box-shadow:0 26px 70px rgba(0,0,0,.5);
+    border:3px solid #0A3B25;
+  }
+  .sheet-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:16px}
+  .chip{
+    display:inline-flex;align-items:center;gap:7px;background:#E4F2E2;color:#0A3B25;
+    border:1.5px solid #0A3B25;border-radius:99px;padding:7px 13px;
+    font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.04em;
+  }
+  .chip.warn{background:#FFE9C7;border-color:#8A5A00;color:#6B4400}
+  .chip svg{width:13px;height:13px;flex:none}
+  .sheet h2{margin:0 0 8px;font-size:21px;letter-spacing:-.01em;text-align:center}
+  .sheet-steps{
+    margin:0 0 18px;padding:14px 16px;background:#FFFBF0;border:1.5px solid rgba(10,59,37,.22);
+    border-radius:11px;font-size:14px;line-height:1.62;color:#1D3B2E;
+  }
+  .sheet-steps ol{margin:0;padding-left:19px}
+  .sheet-steps li+li{margin-top:5px}
+  .sheet-steps kbd{
+    font-family:'JetBrains Mono',monospace;font-size:12px;background:#0A3B25;color:#FFD400;
+    border-radius:4px;padding:2px 6px;
+  }
+  .sheet-done{
+    all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+    width:100%;min-height:50px;border-radius:11px;cursor:pointer;
+    background:#0A3B25;color:#FFD400;font-weight:700;font-size:15px;letter-spacing:.02em;
+  }
+  .sheet-done:hover{background:#0D4A2F}
+  .sheet-done:focus-visible{outline:3px solid #E8286B;outline-offset:3px}
   footer.foot{margin-top:34px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim-2);letter-spacing:.07em;line-height:1.9}
   footer.foot a{color:var(--dim);text-decoration:underline;text-underline-offset:3px}
   footer.foot a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
@@ -190,6 +340,47 @@
 </style>
 </head>
 <body>
+
+<!-- ===================== HERO ===================== -->
+<section id="hero">
+  <nav class="h-nav">
+    <div class="h-studio">Goa Entry Visa<small>Unofficial · Open Trials</small></div>
+    <div class="h-navspace">
+      <a class="h-ghost" href="https://hhgoa.com" target="_blank" rel="noopener">HH GOA ↗</a>
+      <button class="h-cta" id="heroCta">Create</button>
+    </div>
+  </nav>
+
+  <div class="h-body">
+    <h1 class="h-mark">HACKER<span class="badge">गोवा</span>HOUSE</h1>
+
+    <div class="h-bar">
+      <span>Goa, India · 28–31 Oct 2026</span>
+      <span>247 seats · #FrameInGoa</span>
+    </div>
+
+    <p class="h-sub">
+      Clear immigration and get your builder pass. Drop a photo, get a stamped entry visa
+      with your builder class and a QR that resolves to your own pass page.
+      Works with any photo — iPhone HEIC included — and pulls your whole crew into one frame.
+    </p>
+
+    <ul class="h-feats">
+      <li>NO SIGNUP</li>
+      <li>~3 SECONDS</li>
+      <li>HEIC + ANY ASPECT</li>
+      <li>SCANNABLE QR</li>
+      <li>CREW OF 3</li>
+    </ul>
+  </div>
+
+  <div class="h-foot">
+    Fan-made for HH Goa 2026 Open Trials · Task&nbsp;#1 · <b>#FrameInGoa</b>
+  </div>
+</section>
+
+<!-- ===================== APP ===================== -->
+<div id="app" hidden>
 <div class="wrap">
 
   <header class="top">
@@ -268,6 +459,17 @@
     A fan-made generator for Hacker House Goa 2026 Open Trials · Task&nbsp;#1<br />
     Not affiliated with or endorsed by HH Goa or 2:47&nbsp;PM Studio · <a href="https://hhgoa.com" target="_blank" rel="noopener">hhgoa.com</a>
   </footer>
+</div>
+</div><!-- /#app -->
+
+<!-- ===================== SHARE STATUS ===================== -->
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet-card">
+    <div class="sheet-chips" id="sheetChips"></div>
+    <h2 id="sheetTitle">Finish your post</h2>
+    <div class="sheet-steps" id="sheetSteps"></div>
+    <button class="sheet-done" id="sheetDone">Got it</button>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1546,6 +1748,50 @@ function toast(msg){
 }
 function say(msg){ $("#live").textContent = msg; }
 
+/* ---------- hero ----------
+   The tool is hidden rather than on a separate route, so entering it costs
+   no navigation and the canvas is already warm by the time it appears. */
+function enterApp(){
+  if(!$("#hero").hidden) history.replaceState(null, "", "#create");
+  $("#hero").hidden = true;
+  $("#app").hidden  = false;
+  window.scrollTo(0, 0);
+  const first = $(".tabs button[data-mode]");
+  if(first) first.focus({ preventScroll:true });
+  render();
+}
+$("#heroCta").addEventListener("click", enterApp);
+if(location.hash === "#create") { $("#hero").hidden = true; $("#app").hidden = false; }
+
+/* ---------- share status modal ----------
+   Replaces a toast that vanishes before you've read it. The X flow does
+   three things at once, so it says which of them actually happened. */
+const TICK  = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+const ALERT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="16.5" x2="12" y2="16.6"/></svg>`;
+
+let sheetReturn = null;
+function openSheet(chips, stepsHtml, title){
+  $("#sheetChips").innerHTML = chips
+    .map(c => `<span class="chip${c.warn ? " warn" : ""}">${c.warn ? ALERT : TICK}${c.label}</span>`)
+    .join("");
+  $("#sheetTitle").textContent = title;
+  $("#sheetSteps").innerHTML = stepsHtml;
+  sheetReturn = document.activeElement;
+  $("#sheet").setAttribute("open", "");
+  $("#sheetDone").focus();
+}
+function closeSheet(){
+  $("#sheet").removeAttribute("open");
+  if(sheetReturn && sheetReturn.focus) sheetReturn.focus();
+}
+$("#sheetDone").addEventListener("click", closeSheet);
+$("#sheet").addEventListener("click", e => { if(e.target.id === "sheet") closeSheet(); });
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape" && $("#sheet").hasAttribute("open")) closeSheet();
+  // trivial focus trap: only one control inside, so keep Tab on it
+  if(e.key === "Tab" && $("#sheet").hasAttribute("open")){ e.preventDefault(); $("#sheetDone").focus(); }
+});
+
 /* =====================================================================
    7. DOWNLOAD + SHARE
    ===================================================================== */
@@ -1705,16 +1951,35 @@ $("#btnX").addEventListener("click", async () => {
     else    window.open(url, "_blank");   // popup blocked: try once more
 
     const copied = await copying;
+    const chips = [{ label:"X COMPOSER OPENED" }];
+    let steps;
+
     if(copied){
-      toast("Image copied — press Ctrl+V in the composer to attach it");
+      chips.push({ label:"IMAGE COPIED" });
+      if(id) chips.push({ label:"LINK PREVIEW READY" });
+      steps = `<ol>
+        <li>Click into the composer.</li>
+        <li>Press <kbd>Ctrl</kbd> + <kbd>V</kbd> (<kbd>⌘</kbd>+<kbd>V</kbd> on Mac) to attach your card.</li>
+        <li>Hit <b>Post</b>.</li>
+      </ol>`;
     }else if(id){
       // The link preview carries the image, so don't also dump a file in
-      // Downloads — two things happening at once reads as a bug.
-      toast("X composer open — the card shows once you post");
+      // Downloads unless it's actually needed.
+      saveBlob(await getShareFile());
+      chips.push({ label:"CARD DOWNLOADED" }, { label:"LINK PREVIEW READY" });
+      steps = `<ol>
+        <li>Drag the downloaded PNG into the composer, or skip it — the link already previews your card.</li>
+        <li>Hit <b>Post</b>.</li>
+      </ol>`;
     }else{
       saveBlob(await getShareFile());
-      toast("Upload unavailable — image downloaded, drag it into the composer");
+      chips.push({ label:"CARD DOWNLOADED" }, { label:"UPLOAD UNAVAILABLE", warn:true });
+      steps = `<ol>
+        <li>Drag the downloaded PNG into the composer.</li>
+        <li>Hit <b>Post</b>.</li>
+      </ol>`;
     }
+    openSheet(chips, steps, "Finish your post");
   }catch(err){
     if(win) win.close();
     toast("Couldn't open X — use Download and post manually");
