@@ -47,12 +47,14 @@ Bonus: the QR lives *inside* the canvas raster, so CSS can't damage it. Just nev
   .h-nav                    .h-studio · .h-navspace ( a.h-ghost, button#heroCta.h-cta )
   .h-body                   .h-mark ( text + span.badge ) · .h-bar · .h-sub · ul.h-feats > li
   .h-foot                   solid lime band
-#app[hidden]                the generator
+#app                        the generator — hinges up on scroll, see § C
+  ::before                  reflection of the hero caught on the panel face
   .wrap > header.top, h1, .sub, .grid ( .panel×3, .stage > .canvas-hold > canvas#preview )
 .sheet[open]                share modal → .sheet-card > .sheet-chips > .chip
 ```
 
-Reveal is a hidden-section swap in `enterApp()`, not a route.
+Hero and form are one scroll document. `#app` is never `hidden` —
+`display:none` cannot participate in a scroll timeline.
 
 ---
 
@@ -126,19 +128,52 @@ Keep this nearly free. Two layers maximum.
 
 Do **not** add an idle pulse to `#heroCta` — it competes with the badge and reads as a nag.
 
-### C. Hero → app — on Create
+### C. Hero → form — scroll-linked
 
-Currently an instant swap. Target **≤ 420ms total**, overlapping.
+**Superseded the click swap on 2026-08-09.** Full spec:
+`docs/superpowers/specs/2026-08-09-scroll-hero-transition-design.md`.
 
-| Phase | At | Animation | Duration |
-|---|---|---|---|
-| Hero out | 0 | `scale(1)→.97`, `opacity 1→0` | 280ms `--ease-inout` |
-| App in | 120 | `translateY(16px)→0`, `opacity 0→1` | 300ms `--ease-out` |
-| Panels | 180 | `.panel` and `.stage` stagger 60ms, `translateY(12px)→0` | 260ms each |
+Hero and form live in one scroll document — no sticky stage, no wrapper.
+`#app` declares a `--panel` view timeline that four layers consume over
+`cover 0% → contain 0%`, all `linear`. That range is the panel's top edge
+travelling from the bottom of the viewport to the top: exactly one viewport
+of scroll, and the stretch where `#app` is actually on screen.
 
-**Keep `render()` where it is** — called immediately in `enterApp()`, not deferred behind the transition. The canvas must be painted before it becomes visible or the first frame is blank. Move only the `hidden` toggles and focus call.
+| Layer | range start | range end |
+|---|---|---|
+| `.h-body` | `scale(1)`, opacity 1 | `scale(1.6)`, opacity 0 (holds to 55%) |
+| `#app` | `rotateX(-72deg)` | `rotateX(0)` |
+| `#app::before` | opacity `.18` | 0 (gone by 80%) |
+| `.canvas-hold` | opacity 0 | 1 (fades over the final 15%) |
 
-Focus currently jumps to the first mode tab. Keep that, and do it *after* the transition ends so the browser doesn't scroll mid-animation. Use `focus({preventScroll:true})` — already in the code.
+Under 560px the tilt eases to `-48deg` and `#app::before` is dropped.
+
+Four things here are load-bearing, each learned the hard way:
+
+- **`timeline-scope: --panel` on `body`.** A named view timeline is visible
+  only to the subject's *descendants*. `.h-body` is inside `#hero`, a
+  sibling of `#app`, so without the scope it cannot see `--panel` and the
+  hero simply does not move.
+- **`transform-origin: 50% 0` on `#app`.** `#app` is ~1900px tall. Hinged
+  at its bottom, the top edge swings past the 1200px projection plane and
+  magnifies to ~10000px wide, opening a horizontal scrollbar. Hinged at the
+  top the body recedes instead — same wide-at-top trapezoid, no overflow.
+- **`perspective()` the transform function, never the `perspective`
+  property on an ancestor.** The property makes its element a containing
+  block for `position: fixed` and would capture `.sheet` and `.toast`.
+- **`animation-range: cover 0% contain 0%`, not `entry`.** `entry` ends when
+  the subject's *bottom* edge enters the viewport, so on a panel this much
+  taller than the viewport it smears the flip across the whole form.
+
+Everything nests inside
+`@media (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) { … } }` —
+layout changes included, or the fallback gets a dead viewport of scroll.
+
+`#heroCta` remains the instant path: it scrolls straight to the form and
+skips the cinematic. `render()` still runs immediately in `enterApp()`, and
+focus still lands on the first mode tab with `focus({preventScroll:true})` —
+but only on the click path. Scrolling is not a user action that should move
+focus, so the scrubbed path has no focus call at all.
 
 ### D. Card generated — the actual "wow" moment
 
@@ -215,8 +250,17 @@ CDN must be `cdnjs.cloudflare.com` or `cdn.jsdelivr.net`, loaded `defer`, and th
 ## Verification
 
 ```bash
-npm test          # must stay 22/22 — animation code below the RENDER LOOP marker
+npm test       # render harness — must stay 22/22 (animation JS below the RENDER LOOP marker)
+npm run probe  # scroll-state probe — must stay 16/16
 ```
+
+`npm run probe` drives headless Chrome over the DevTools protocol. It does
+**not** use `--dump-dom` with `--virtual-time-budget`: virtual time
+fast-forwards timers while stopping frame production after ~10 frames, and
+scroll-driven animations only advance on a frame — so every sample past
+that point reads a stale transform and the probe reports a frozen animation
+for a page that is fine in a real browser. If you ever see the tilt "freeze"
+mid-run, that is the bug to look for, not a CSS problem.
 
 Then by hand:
 
@@ -229,6 +273,23 @@ Then by hand:
 - [ ] 4× CPU throttle: entrance holds 60fps
 - [ ] 390px viewport: entrance ≤ 700ms, no horizontal scroll
 - [ ] `#preview` has no transform or filter applied at any point
+
+Scroll transition (§ C), the parts the probe cannot reach:
+
+- [ ] In a browser without `animation-timeline`, the page is exactly the
+      pre-change layout with no dead scroll. **Not automatable:** Chrome
+      exposes no stable flag to disable `animation-timeline` headlessly.
+- [ ] `.stage { position: sticky }` still sticks while scrolling the form column
+- [ ] Tab from the hero into the form without scrolling. Measured at 1280×860:
+      focus scrolls to y=457 and the control is fully on screen, but the panel
+      is still at **−29°**, not flat — the browser's scroll-into-view stops as
+      soon as the element is visible, which lands mid-flip. The control is
+      operable and hit-testing is correct; it is drawn on a mildly skewed
+      surface until the next tab advances the scrub. Judge whether that is
+      acceptable on real hardware before adding JS to force the flip closed —
+      a `focusin` handler that scrolls further would override a deliberate
+      scroll position and needs its own reduced-motion branch.
+- [ ] 4× CPU throttle: the scrub holds 60fps
 
 ---
 
