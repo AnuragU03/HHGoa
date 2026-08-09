@@ -283,7 +283,7 @@
      reads as the limit of the existing 99px pill. Recorded in
      docs/superpowers/plans/2026-08-09-hero-disc-subject.md, not smuggled in. */
   .h-row { display:contents }
-  .h-disc{ display:none }
+  .h-disc, .h-plateinfo{ display:none }
 
   @media(min-width:1080px){
     /* One centred column. The disc rises behind the bar and into the
@@ -298,7 +298,9 @@
        the ink disappears. At rise 158 the R of HACKER was doing exactly that.
        If the disc ever needs to ride higher, the type has to be knocked out
        to ink inside the circle — a second clipped copy — not just moved. */
-    .h-body{ --disc-d:clamp(272px,26vw,366px); --disc-rise:clamp(78px,8.9vw,128px) }
+    /* The disc gives back ~44px of diameter to pay for the record line and
+       the scale below it. The hero must stay within 100dvh. */
+    .h-body{ --disc-d:clamp(224px,21.5vw,302px); --disc-rise:clamp(70px,8vw,116px) }
 
     /* The subject carries part of the hero now, so the wordmark gives back
        the height the disc needs. Without this the hero grows past 100dvh and
@@ -327,12 +329,12 @@
       justify-content:center;
     }
     .h-sub{
-      order:2;margin:auto auto 0;padding-top:clamp(16px,2.4vw,30px);
+      order:2;margin:auto auto 0;padding-top:clamp(10px,1.6vw,22px);
       max-width:62ch;text-align:center;
     }
 
     .h-disc{
-      display:grid;place-items:end center;
+      display:block;overflow:hidden;
       width:var(--disc-d);height:var(--disc-d);
       /* Negative margin, not absolute positioning: the disc still reserves
          the space it needs below the fold line, so nothing it pushes past
@@ -342,15 +344,57 @@
       border-radius:50%;background:var(--sun);
       z-index:0;
     }
-    /* Hard offset, no blur — the No-Blur Rule. */
-    /* 40%, not more: the card has to clear the info bar that crosses the
-       disc's upper third, or the bar cuts across the pass. */
-    .h-pass{
-      display:block;width:40%;height:auto;
-      border-radius:6px;transform:rotate(-3deg);
-      box-shadow:7px 7px 0 rgba(6,40,24,.38);
+    .h-plate{ display:block;width:100%;height:100%;cursor:crosshair }
+
+    /* The canvas is decoration and aria-hidden; this is the text that says
+       what is on it. */
+    /* Wider than the disc on purpose. At the disc's own width the left
+       column is ~155px and "DRAWER 01 · FASTENERS" ellipsises away at 9px
+       with 0.22em tracking. */
+    .h-plateinfo{
+      display:block;order:1;width:clamp(330px,34vw,486px);
+      margin:clamp(8px,1.2vw,13px) 0 0;
+      position:relative;z-index:2;
     }
+    .h-record{
+      display:flex;justify-content:space-between;gap:12px;margin:0;
+      font-family:'JetBrains Mono',monospace;font-size:9px;line-height:1.5;
+      letter-spacing:.22em;text-transform:uppercase;
+      font-variant-numeric:tabular-nums;
+      color:rgba(253,246,227,.72);text-align:left;
+    }
+    /* Two deliberate lines, not a wrap: drawer and category, then the
+       designation. The right column carries the standard.
+
+       Both lines are nowrap and the block is pinned to exactly two lines.
+       Without that the hero's height changes as the rotation advances — a
+       longer designation wraps, the hero grows, and the lime band walks off
+       the bottom of the screen every few seconds. */
+    /* flex:1 so it claims the free space. Its children are blocks with
+       overflow:hidden, which contribute no intrinsic width, so without this
+       the column collapses to ~155px and ellipsises the drawer line away. */
+    .h-rec-a{ display:block;flex:1 1 auto;min-width:0;height:calc(9px * 1.5 * 2) }
+    .h-rec-drawer, .h-rec-name{
+      display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    .h-rec-name{ color:rgba(253,246,227,.94) }
+    .h-rec-b{ text-align:right;white-space:nowrap;flex:none }
+    .h-rec-a.turn{ animation:hRec 700ms var(--ease-out) }
+
+    .h-scale{
+      display:flex;gap:5px;justify-content:center;
+      margin:clamp(7px,1vw,11px) 0 0;
+    }
+    .h-scale button{
+      all:unset;box-sizing:border-box;cursor:pointer;
+      height:6px;width:12px;border-radius:99px;
+      background:rgba(253,246,227,.30);
+      transition:all 300ms var(--ease-out);
+    }
+    .h-scale button[aria-current="true"]{ width:32px;background:var(--magenta) }
+    .h-scale button:focus-visible{ outline:2px solid var(--sun);outline-offset:4px }
   }
+  @keyframes hRec{ from{opacity:0;transform:translateY(5px)} }
   .h-foot{
     position:relative;z-index:2;margin-top:26px;
     padding:15px clamp(16px,4vw,44px);text-align:center;
@@ -419,7 +463,7 @@
   @keyframes hSlat{ from{ --slat:0% } to{ --slat:9% } }
 
   .h-disc.lit         { animation:hDisc 620ms var(--ease-snap) backwards }
-  .h-disc.lit .h-pass{
+  .h-disc.lit .h-plate{
     animation:hSlat 780ms var(--ease-out) 160ms both;
     -webkit-mask-image:repeating-linear-gradient(
       to bottom, #000 0 var(--slat), transparent var(--slat) 9%);
@@ -719,10 +763,21 @@
         Works with any photo — iPhone HEIC included — and pulls your whole crew into one frame.
       </p>
 
-      <!-- The subject. Filled by heroSubject() with a real rendered pass, so
-           the hero demonstrates the product instead of describing it. Empty
-           and hidden below 1080px. -->
+      <!-- The subject. The canvas is decoration and is hidden from the
+           accessibility tree; .h-plateinfo below is the text that carries the
+           same information. Both are empty and hidden below 1080px. -->
       <div class="h-disc" aria-hidden="true"></div>
+
+      <div class="h-plateinfo">
+        <p class="h-record">
+          <span class="h-rec-a">
+            <span class="h-rec-drawer"></span>
+            <span class="h-rec-name"></span>
+          </span>
+          <span class="h-rec-b"></span>
+        </p>
+        <div class="h-scale"></div>
+      </div>
 
       <ul class="h-feats">
         <li>NO SIGNUP</li>
@@ -2111,28 +2166,562 @@ function toast(msg){
 }
 function say(msg){ $("#live").textContent = msg; }
 
+/* =====================================================================
+   HALFTONE SCREEN
+
+   Every image in the hero is printed, not photographed. A source plate is
+   rasterised once to a small offscreen canvas, then re-screened as a
+   two-colour dot lattice: black at 45deg, spot at 15deg — the angles a real
+   two-colour job uses so the rosette does not moire.
+
+   Spec: docs/superpowers/plans/2026-08-09-halftone-screen.md
+   ===================================================================== */
+
+/* Canvas colours are literal hex on purpose: CSS custom properties do not
+   reach a 2D context. If --ink-goa or --magenta move, re-plate these by hand. */
+const HT_BLACK = "#08331F";
+const HT_SPOT  = "#E8286B";
+
+/* Dot AREA is proportional to ink coverage, so the radius goes as the square
+   root of it. Feeding coverage in directly is the classic mistake — it reads
+   as a scatter plot rather than a print. */
+const HT_K_BLACK = 0.53;
+const HT_K_SPOT  = 0.46;   // the spot plate prints slightly finer
+const HT_MAX_DOTS = 4600;
+
+/* Paint counter. The loop must run only while something is live and stop
+   itself otherwise; without a counter that rule cannot be checked from
+   outside, and an always-on rAF is invisible until a battery complaint. */
+let HT_PAINTS = 0;
+window.__htPaints = () => HT_PAINTS;
+
+/* A lattice is a (u,v) grid rotated by `deg`, walked across the box diagonal
+   so the rotated grid still covers the corners, then culled to the canvas
+   plus one pitch of margin. */
+function htLattice(w, h, pitch, deg){
+  const a = deg * Math.PI / 180;
+  const ca = Math.cos(a), sa = Math.sin(a);
+  const n = Math.ceil(Math.hypot(w, h) / pitch / 2) + 2;
+  const cx = w / 2, cy = h / 2;
+  const pts = [];
+  for(let i = -n; i <= n; i++){
+    for(let j = -n; j <= n; j++){
+      const u = i * pitch, v = j * pitch;
+      const x = cx + u * ca - v * sa;
+      const y = cy + u * sa + v * ca;
+      if(x < -pitch || x > w + pitch || y < -pitch || y > h + pitch) continue;
+      pts.push(x, y);
+    }
+  }
+  return Float32Array.from(pts);
+}
+
+function htPitch(w, h, cell){
+  return Math.max(cell, Math.sqrt(w * h / HT_MAX_DOTS));
+}
+
+/* One path, one fill, per plate. A fill() per dot is what turns a few
+   thousand arcs into a dropped frame. */
+function htDraw(ctx, lat, cov, pitch, colour, k, shadowOnly){
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  for(let i = 0; i < cov.length; i++){
+    let c = cov[i];
+    // The spot plate only prints in the shadows. That is what gives the dense
+    // centre its colour fringe while the edges stay pure black.
+    if(shadowOnly) c = c <= 0.5 ? 0 : (c - 0.5) / 0.5;
+    if(c <= 0.012) continue;
+    const r = pitch * k * Math.sqrt(c);
+    if(r < 0.22) continue;
+    const x = lat[i * 2], y = lat[i * 2 + 1];
+    ctx.moveTo(x + r, y);           // or the arc joins the previous subpath
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+  }
+  ctx.fill();
+}
+
+/* ---------- source plates ----------
+   Each draws a part as a filled black elevation on a transparent canvas.
+   Holes are cut with destination-out rather than hand-authored even-odd
+   winding — a bore is a hole, so punch one. `p` is a normalised [0,1] shape
+   parameter from the part's own dimensions, so an M8x60 screens visibly
+   longer and fatter than an M2x8. */
+const HT_PLATES = {
+  screw(ctx, w, h, p){
+    const len = h * (0.42 + 0.46 * p), sh = w * (0.10 + 0.10 * p);
+    const hd = sh * 1.9, hh = h * (0.10 + 0.05 * p);
+    const cx = w / 2, top = (h - len - hh) / 2;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(cx - hd / 2, top, hd, hh);                 // cap head
+    ctx.fillRect(cx - sh / 2, top + hh, sh, len);           // shank
+    // thread ticks read as a texture once screened
+    ctx.globalAlpha = 0.55;
+    for(let y = top + hh + sh * 0.5; y < top + hh + len - sh * 0.3; y += sh * 0.5){
+      ctx.fillRect(cx - sh / 2, y, sh, sh * 0.18);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath();                                        // hex socket
+    const rr = hd * 0.26;
+    for(let i = 0; i < 6; i++){
+      const a = i * Math.PI / 3 - Math.PI / 6;
+      const x = cx + rr * Math.cos(a), y = top + hh / 2 + rr * Math.sin(a);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+  },
+
+  bearing(ctx, w, h, p){
+    const R = Math.min(w, h) * (0.30 + 0.14 * p), cx = w / 2, cy = h / 2;
+    ctx.fillStyle = "#000";
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath(); ctx.arc(cx, cy, R * (0.36 + 0.10 * p), 0, Math.PI * 2); ctx.fill();
+    // ball track: a ring of holes, not a drawn circle
+    const n = 9 + Math.round(4 * p), br = R * 0.72;
+    for(let i = 0; i < n; i++){
+      const a = i * Math.PI * 2 / n;
+      ctx.beginPath();
+      ctx.arc(cx + br * Math.cos(a), cy + br * Math.sin(a), R * 0.115, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = "source-over";
+  },
+
+  rotor(ctx, w, h, p){
+    const R = Math.min(w, h) * (0.28 + 0.15 * p), cx = w / 2, cy = h / 2;
+    const teeth = 8 + Math.round(8 * p);
+    ctx.fillStyle = "#000";
+    ctx.beginPath();
+    for(let i = 0; i < teeth * 2; i++){
+      const a = i * Math.PI / teeth;
+      const rr = i % 2 ? R * 0.80 : R;
+      const x = cx + rr * Math.cos(a), y = cy + rr * Math.sin(a);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath(); ctx.arc(cx, cy, R * 0.20, 0, Math.PI * 2); ctx.fill();   // shaft bore
+    ctx.fillRect(cx - R * 0.06, cy - R * 0.26, R * 0.12, R * 0.12);           // keyway
+    ctx.globalCompositeOperation = "source-over";
+  },
+
+  extrusion(ctx, w, h, p){
+    const s = Math.min(w, h) * (0.44 + 0.18 * p), cx = w / 2, cy = h / 2;
+    const x0 = cx - s / 2, y0 = cy - s / 2;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(x0, y0, s, s);
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath(); ctx.arc(cx, cy, s * 0.11, 0, Math.PI * 2); ctx.fill();   // centre bore
+    const sl = s * 0.17, d = s * 0.30;                                        // four V-slots
+    ctx.fillRect(cx - sl / 2, y0 - 1, sl, d);
+    ctx.fillRect(cx - sl / 2, y0 + s - d + 1, sl, d);
+    ctx.fillRect(x0 - 1, cy - sl / 2, d, sl);
+    ctx.fillRect(x0 + s - d + 1, cy - sl / 2, d, sl);
+    ctx.globalCompositeOperation = "source-over";
+  },
+
+  dip8(ctx, w, h, p){
+    const bw = w * (0.30 + 0.10 * p), bh = h * (0.34 + 0.14 * p);
+    const cx = w / 2, cy = h / 2, x0 = cx - bw / 2, y0 = cy - bh / 2;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(x0, y0, bw, bh);
+    const lw = bw * 0.16, lh = bh * 0.14;                                     // two rows of legs
+    for(let i = 0; i < 4; i++){
+      const y = y0 + bh * (0.16 + i * 0.23);
+      ctx.fillRect(x0 - lw, y, lw, lh);
+      ctx.fillRect(x0 + bw, y, lw, lh);
+    }
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath();                                                          // pin-1 notch
+    ctx.arc(x0 + bw / 2, y0, bw * 0.15, 0, Math.PI);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x0 + bw * 0.22, y0 + bh * 0.20, bw * 0.07, 0, Math.PI * 2);       // pin-1 dot
+    ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+  },
+
+  propeller(ctx, w, h, p){
+    const R = Math.min(w, h) * (0.30 + 0.16 * p), cx = w / 2, cy = h / 2;
+    ctx.fillStyle = "#000";
+    for(let i = 0; i < 3; i++){
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(i * Math.PI * 2 / 3);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(R * 0.55, -R * 0.34, R, -R * 0.06);
+      ctx.quadraticCurveTo(R * 0.62, R * 0.16, 0, R * 0.12);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(cx, cy, R * 0.20, 0, Math.PI * 2); ctx.fill();   // hub
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath(); ctx.arc(cx, cy, R * 0.075, 0, Math.PI * 2); ctx.fill();  // shaft hole
+    ctx.globalCompositeOperation = "source-over";
+  },
+};
+
+/* ---------- rasterising a plate to sample from ----------
+   ~300px on the long edge is plenty: the lattice is far coarser than that,
+   and a bigger buffer only costs readback. */
+const HT_SRC = 300;
+
+function htSourceCanvas(w, h){
+  const long = Math.max(w, h);
+  const c = document.createElement("canvas");
+  c.width  = Math.max(8, Math.round(w / long * HT_SRC));
+  c.height = Math.max(8, Math.round(h / long * HT_SRC));
+  return c;
+}
+
+/* A drawn silhouette is binary — full ink or paper — so it screens as a
+   stencil and leaves the loupe nothing to work on: every cell is already 0
+   or 1. A raking light from the upper left gives the plate its modelling.
+
+   It MUST be destination-out. source-atop's output alpha is the backdrop's
+   alpha by definition, so a translucent gradient painted that way changes
+   colour and leaves the alpha channel — the only channel being sampled —
+   completely untouched. */
+function htRake(ctx, w, h){
+  if(Math.max(w, h) < 120) return;    // too few cells to carry a gradient
+  const g = ctx.createRadialGradient(w * 0.32, h * 0.24, 0,
+                                     w * 0.32, h * 0.24, Math.hypot(w, h));
+  g.addColorStop(0,    "rgba(0,0,0,0.52)");
+  g.addColorStop(0.45, "rgba(0,0,0,0.22)");
+  g.addColorStop(1,    "rgba(0,0,0,0)");
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = "source-over";
+}
+
+/* Photographs take a different path from drawings: two self-tuning
+   corrections, so no image ever needs a hand-tuned number. */
+function htFromImage(ctx, src, w, h){
+  // cover-fit
+  const s = Math.max(w / src.width, h / src.height);
+  const dw = src.width * s, dh = src.height * s;
+  ctx.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh);
+
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+
+  // Auto-levels: 256-bin luminance histogram, 2% clipped off each end, the
+  // rest stretched. Inverted — a dark subject prints dense.
+  const hist = new Uint32Array(256);
+  for(let i = 0; i < d.length; i += 4){
+    hist[(0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) | 0]++;
+  }
+  const total = d.length / 4, clip = total * 0.02;
+  let lo = 0, hi = 255, acc = 0;
+  for(let i = 0; i < 256; i++){ acc += hist[i]; if(acc > clip){ lo = i; break; } }
+  acc = 0;
+  for(let i = 255; i >= 0; i--){ acc += hist[i]; if(acc > clip){ hi = i; break; } }
+  const span = Math.max(1, hi - lo);
+
+  const cov = new Float32Array(total);
+  let mean = 0;
+  for(let i = 0, j = 0; i < d.length; i += 4, j++){
+    const l = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    const c = Math.min(1, Math.max(0, 1 - (l - lo) / span));
+    cov[j] = c;
+    mean += c;
+  }
+  mean /= total;
+
+  // Levelling fixes contrast, not density. Uncoated stock cannot take 74%
+  // coverage — the dots bridge and fill in solid. Carry the mean to 0.32.
+  if(mean > 0.001 && mean < 0.999){
+    const g = Math.min(3.2, Math.max(0.6, Math.log(0.32) / Math.log(mean)));
+    if(Math.abs(g - 1) >= 0.02){
+      for(let j = 0; j < cov.length; j++) cov[j] = Math.pow(cov[j], g);
+    }
+  }
+
+  // write back into alpha so sampling is uniform with the drawn path
+  for(let i = 0, j = 0; i < d.length; i += 4, j++){
+    d[i] = d[i + 1] = d[i + 2] = 0;
+    d[i + 3] = Math.round(cov[j] * 255);
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+/* ---------- the screen ----------
+   Owns one canvas: two lattices, two coverage buffers, a mix, and a loupe.
+   Changing subject re-screens; it never cross-fades. */
+function htScreen(canvas, opts){
+  const o = Object.assign({ cell: 5, sigma: 132, paper: null }, opts || {});
+  const ctx = canvas.getContext("2d");
+  const src = document.createElement("canvas");
+  const sctx = src.getContext("2d", { willReadFrequently: true });
+
+  let w = 0, h = 0, pitch = 0, dpr = 1;
+  let mix = 1, subject = null, mixT0 = 0, raf = 0;
+
+  /* Each plate owns its own lattice AND its own coverage. They must not be
+     shared: the two lattices are at different angles, so a coverage array
+     sampled at 45deg positions means nothing at 15deg ones — drawing the
+     spot plate from the black plate's samples prints diagonal streaks
+     across bare paper. */
+  const plates = [
+    { deg:45, colour:HT_BLACK, k:HT_K_BLACK, shadow:false, lat:null, from:null, to:null },
+    { deg:15, colour:HT_SPOT,  k:HT_K_SPOT,  shadow:true,  lat:null, from:null, to:null },
+  ];
+
+  // loupe: real position and amplitude, plus the eased values that are drawn
+  const lp = { x: -1e4, y: -1e4, a: 0, tx: -1e4, ty: -1e4, ta: 0 };
+
+  function measure(){
+    const r = canvas.getBoundingClientRect();
+    if(!r.width || !r.height) return false;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    w = r.width; h = r.height;
+    canvas.width  = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pitch = htPitch(w, h, o.cell);
+    for(const p of plates) p.lat = htLattice(w, h, pitch, p.deg);
+    return true;
+  }
+
+  function rasterise(sub){
+    const long = Math.max(w, h);
+    src.width  = Math.max(8, Math.round(w / long * HT_SRC));
+    src.height = Math.max(8, Math.round(h / long * HT_SRC));
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.clearRect(0, 0, src.width, src.height);
+    const z = sub.zoom || 1;
+    if(z !== 1){
+      sctx.translate(src.width / 2, src.height / 2);
+      sctx.scale(z, z);
+      sctx.translate(-src.width / 2, -src.height / 2);
+    }
+    if(sub.image){
+      htFromImage(sctx, sub.image, src.width, src.height);
+    }else{
+      HT_PLATES[sub.plate](sctx, src.width, src.height, sub.param ?? 0.5);
+      sctx.setTransform(1, 0, 0, 1, 0, 0);
+      htRake(sctx, src.width, src.height);
+    }
+    return sctx.getImageData(0, 0, src.width, src.height);
+  }
+
+  function sample(lat, img){
+    const n = lat.length / 2, out = new Float32Array(n);
+    const iw = img.width, ih = img.height, d = img.data;
+    for(let i = 0; i < n; i++){
+      const sx = Math.min(iw - 1, Math.max(0, Math.round(lat[i * 2]     / w * iw)));
+      const sy = Math.min(ih - 1, Math.max(0, Math.round(lat[i * 2 + 1] / h * ih)));
+      out[i] = d[(sy * iw + sx) * 4 + 3] / 255;
+    }
+    return out;
+  }
+
+  function paint(){
+    HT_PAINTS++;          // the only way the "no always-on rAF" rule is testable
+    ctx.clearRect(0, 0, w, h);
+    if(o.paper){ ctx.fillStyle = o.paper; ctx.fillRect(0, 0, w, h); }
+    if(!plates[0].to) return;
+
+    const useLoupe = lp.a > 0.001;
+    for(const p of plates){
+      const n = p.to.length;
+      const eff = new Float32Array(n);
+      for(let i = 0; i < n; i++){
+        let c = p.from ? p.from[i] + (p.to[i] - p.from[i]) * mix : p.to[i];
+        if(useLoupe){
+          // Real ink under a lens does two things: existing dots grow, and
+          // they gain from the spread of ink beside them. A purely
+          // multiplicative swell moves coverage by a third of a percentage
+          // point across the plate — mechanically alive, visually invisible.
+          const dx = p.lat[i * 2] - lp.x, dy = p.lat[i * 2 + 1] - lp.y;
+          const dd = Math.hypot(dx, dy) / o.sigma;
+          const g = lp.a * Math.exp(-dd * dd);
+          // the additive term is gated so paper stays paper — otherwise it
+          // reads as a smudge rather than magnification
+          c = Math.min(1, c * (1 + 1.15 * g) + (c > 0.012 ? 0.16 * g : 0));
+        }
+        eff[i] = c;
+      }
+      htDraw(ctx, p.lat, eff, pitch, p.colour, p.k, p.shadow);
+    }
+  }
+
+  function live(){
+    return mix < 1 || Math.abs(lp.a - lp.ta) > 0.002 ||
+           Math.abs(lp.x - lp.tx) > 0.5 || Math.abs(lp.y - lp.ty) > 0.5;
+  }
+
+  function frame(){
+    raf = 0;
+    if(mix < 1){
+      const t = Math.min(1, (performance.now() - mixT0) / 620);
+      mix = 1 - Math.pow(2, -10 * t);            // ease-out-expo: dots arrive
+      if(t >= 1) mix = 1;
+    }
+    lp.x += (lp.tx - lp.x) * 0.14;
+    lp.y += (lp.ty - lp.y) * 0.14;
+    lp.a += (lp.ta - lp.a) * 0.09;
+    paint();
+    // The loop runs only while something is live, and stops itself otherwise.
+    if(live()) raf = requestAnimationFrame(frame);
+  }
+
+  function kick(){ if(!raf && !REDUCED) raf = requestAnimationFrame(frame); }
+
+  function show(sub, instant){
+    if(!w && !measure()) return;
+    if(!subject) instant = true;
+    // Freeze the current interpolation FIRST, before the new subject is
+    // sampled. That is what makes an interrupted transition continue from
+    // where it actually is rather than snapping back.
+    if(plates[0].to && !instant){
+      for(const p of plates){
+        const prev = p.from, to = p.to;
+        const frozen = new Float32Array(to.length);
+        for(let i = 0; i < to.length; i++){
+          frozen[i] = prev ? prev[i] + (to[i] - prev[i]) * mix : to[i];
+        }
+        p.from = frozen;
+      }
+    }
+    subject = sub;
+    const img = rasterise(sub);
+    for(const p of plates) p.to = sample(p.lat, img);
+    if(instant || REDUCED){
+      for(const p of plates) p.from = null;
+      mix = 1; paint();
+    }else{
+      mixT0 = performance.now(); mix = 0; kick();
+    }
+  }
+
+  function resize(){
+    if(!measure() || !subject) return;
+    const img = rasterise(subject);
+    for(const p of plates){ p.from = null; p.to = sample(p.lat, img); }
+    mix = 1;
+    paint();
+  }
+
+  if(!REDUCED){
+    canvas.addEventListener("pointermove", e => {
+      const r = canvas.getBoundingClientRect();
+      lp.tx = e.clientX - r.left; lp.ty = e.clientY - r.top; lp.ta = 1;
+      kick();
+    });
+    canvas.addEventListener("pointerleave", () => { lp.ta = 0; kick(); });
+    if(window.ResizeObserver){
+      let rt = 0;
+      new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(resize, 120); })
+        .observe(canvas);
+    }
+  }
+
+  return { show, resize, measure };
+}
+
 /* ---------- hero subject ----------
    Draws a real pass into the hero disc, so the hero demonstrates the product
    rather than describing it. renderPass() produces a 1080x1350 canvas, which
    has no business on the LCP path — the wordmark is the LCP element — so this
    runs only once the entrance has committed. The slat reveal covers the
    arrival, which is what the reference does too: its subject lands ~0.6s in. */
+/* The rotation. The pass leads — the product before the catalogue — and
+   takes the photograph path (auto-levels + ink limit) rather than the drawn
+   plate path. */
+const HT_SUBJECTS = [
+  { pass:true,             zoom:1.00, drawer:"00", category:"ENTRY DOCUMENTS",     designation:"Builder pass, 1080x1350", standard:"#FrameInGoa" },
+  { plate:"screw",     param:0.62, zoom:1.00, drawer:"01", category:"FASTENERS",           designation:"Socket head cap M8x60",   standard:"ISO 4762" },
+  { plate:"bearing",   param:0.55, zoom:1.02, drawer:"02", category:"ROTATING ELEMENTS",   designation:"Deep groove 608-2RS",     standard:"8 MM BORE" },
+  { plate:"rotor",     param:0.48, zoom:1.00, drawer:"02", category:"ROTATING ELEMENTS",   designation:"Stepper rotor, 12 pole",  standard:"1.8 DEG STEP" },
+  { plate:"extrusion", param:0.50, zoom:1.04, drawer:"04", category:"FRAME",               designation:"V-slot 2020 extrusion",   standard:"6 MM SLOT" },
+  { plate:"dip8",      param:0.52, zoom:1.00, drawer:"03", category:"ELECTRONIC COMPONENTS", designation:"DIP-8 through-hole",    standard:"2.54 MM PITCH" },
+  { plate:"propeller", param:0.58, zoom:1.00, drawer:"05", category:"AERO",                designation:"Tri-blade 5x4.5",         standard:"5 IN DIA" },
+];
+const HT_DWELL = 3600;
+
+let htHero = null, htIndex = 0, htTimer = 0;
+
 function heroSubject(){
   const disc = $(".h-disc");
   // matchMedia, not offsetParent: the disc is display:none below 1080px, and
-  // rendering a 1080x1350 canvas nobody will see is pure cost on the phones
-  // that can least afford it.
+  // screening a plate nobody will see is pure cost on the phones that can
+  // least afford it.
   if(!disc || !matchMedia("(min-width:1080px)").matches) return;
 
-  const sample = {
+  const canvas = document.createElement("canvas");
+  canvas.className = "h-plate";
+  disc.replaceChildren(canvas);
+
+  htHero = htScreen(canvas, { cell:5, sigma:132 });
+  if(!htHero.measure()) return;
+
+  buildScale();
+  htShow(0, true);
+  if(!REDUCED){
+    disc.classList.add("lit");
+    htSchedule();
+    // A rotation nobody can see is wasted battery.
+    document.addEventListener("visibilitychange", () => {
+      clearTimeout(htTimer);
+      if(document.visibilityState === "visible") htSchedule();
+    });
+  }
+}
+
+function htSubjectFor(s){
+  if(!s.pass){
+    return { plate:s.plate, param:s.param, zoom:s.zoom };
+  }
+  const card = renderPass({
     name:"Anjali Prabhu", stack:"ts · rust · solidity", img:null, busy:false,
     github:"", x:"", linkedin:"", location:"",
-  };
-  const card = renderPass(sample, 1);
-  card.className = "h-pass";
-  card.setAttribute("aria-hidden", "true");
-  disc.replaceChildren(card);
-  if(!REDUCED) disc.classList.add("lit");
+  }, 1);
+  return { image:card, zoom:s.zoom };
+}
+
+function htShow(i, instant){
+  if(!htHero) return;
+  htIndex = (i + HT_SUBJECTS.length) % HT_SUBJECTS.length;
+  const s = HT_SUBJECTS[htIndex];
+  htHero.show(htSubjectFor(s), instant);
+
+  const a = $(".h-rec-a"), b = $(".h-rec-b");
+  if(a){
+    $(".h-rec-drawer", a).textContent = `Drawer ${s.drawer} · ${s.category}`;
+    $(".h-rec-name",   a).textContent = s.designation;
+    // re-key the line so it replays its fade-and-rise on every change
+    a.classList.remove("turn");
+    void a.offsetWidth;
+    if(!REDUCED) a.classList.add("turn");
+  }
+  if(b) b.textContent = s.standard;
+
+  $$(".h-scale button").forEach((el, n) => {
+    el.setAttribute("aria-current", n === htIndex ? "true" : "false");
+  });
+}
+
+function htSchedule(){
+  clearTimeout(htTimer);
+  htTimer = setTimeout(() => { htShow(htIndex + 1); htSchedule(); }, HT_DWELL);
+}
+
+function buildScale(){
+  const wrap = $(".h-scale");
+  if(!wrap) return;
+  wrap.replaceChildren(...HT_SUBJECTS.map((s, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-label", `Show ${s.designation}`);
+    b.setAttribute("aria-current", i === 0 ? "true" : "false");
+    b.addEventListener("click", () => { htShow(i); if(!REDUCED) htSchedule(); });
+    return b;
+  }));
 }
 
 /* Fonts change the pass metrics, so wait for them when we can — but never

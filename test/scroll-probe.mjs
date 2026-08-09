@@ -86,7 +86,7 @@ const COLLECTOR = `(async function(){
   // rather than where it lays out.
   out.meta.heroH        = document.querySelector("#hero").offsetHeight;
   out.meta.footTop      = document.querySelector(".h-foot").offsetTop;
-  out.meta.passPresent  = !!document.querySelector(".h-pass");
+  out.meta.passPresent  = !!document.querySelector(".h-plate");
   out.meta.discLit      = document.querySelector(".h-disc").classList.contains("lit");
   out.meta.markHEarly   = document.querySelector(".h-mark").offsetHeight;
   out.meta.heroHEarly   = document.querySelector("#hero").offsetHeight;
@@ -146,7 +146,7 @@ const COLLECTOR = `(async function(){
   // laying out, and a hero measured then is not the hero anyone sees.
   await at(0);
   if (out.meta.discDisplay !== "none") {
-    for (let i = 0; i < 200 && !document.querySelector(".h-pass"); i++) {
+    for (let i = 0; i < 200 && !document.querySelector(".h-plate"); i++) {
       await new Promise(r => setTimeout(r, 25));
     }
   }
@@ -154,7 +154,7 @@ const COLLECTOR = `(async function(){
   out.meta.markH       = document.querySelector(".h-mark").offsetHeight;
   out.meta.heroH       = document.querySelector("#hero").offsetHeight;
   out.meta.footTop     = document.querySelector(".h-foot").offsetTop;
-  out.meta.passPresent = !!document.querySelector(".h-pass");
+  out.meta.passPresent = !!document.querySelector(".h-plate");
   out.meta.discLit     = document.querySelector(".h-disc").classList.contains("lit");
   out.meta.scrollRange = max();
 
@@ -227,16 +227,39 @@ const INTERACT = `(async function(){
 
   /* --- hero subject: deferred off the LCP path, so wait for it --- */
   for (let i = 0; i < 240; i++) {
-    if (document.querySelector(".h-pass")) break;
+    if (document.querySelector(".h-plate")) break;
     await wait(50);
   }
-  const pass = document.querySelector(".h-pass");
-  out.heroPass     = !!pass;
+  const plate = document.querySelector(".h-plate");
+  out.heroPlate    = !!plate;
   out.heroDiscLit  = document.querySelector(".h-disc").classList.contains("lit");
-  out.heroPassMask = pass ? getComputedStyle(pass).maskImage : "";
+  out.heroPlateMask = plate ? getComputedStyle(plate).maskImage : "";
   // offsetWidth: the disc is still scaling in, and a rect would measure the
   // animation rather than the layout.
-  out.heroPassW    = pass ? pass.offsetWidth : 0;
+  out.heroPlateW   = plate ? plate.offsetWidth : 0;
+  out.scaleBars    = document.querySelectorAll(".h-scale button").length;
+  out.recordText   = (document.querySelector(".h-rec-name") || {}).textContent || "";
+  out.recordStd    = (document.querySelector(".h-rec-b") || {}).textContent || "";
+  out.currentBars  = [...document.querySelectorAll(".h-scale button")]
+                       .filter(b => b.getAttribute("aria-current") === "true").length;
+  out.barsLabelled = [...document.querySelectorAll(".h-scale button")]
+                       .every(b => (b.getAttribute("aria-label") || "").startsWith("Show "));
+  out.plateHidden  = document.querySelector(".h-disc").getAttribute("aria-hidden") === "true";
+
+  // The screen must not hold an always-on rAF. Let the transition finish,
+  // then watch the paint counter across a quiet window that is deliberately
+  // shorter than the 3600ms rotation dwell — an idle screen paints zero.
+  await wait(1200);
+  const p0 = window.__htPaints ? window.__htPaints() : -1;
+  await wait(900);
+  out.idleRepaints = window.__htPaints ? window.__htPaints() - p0 : -1;
+
+  /* --- the rotation advances and re-keys the record line --- */
+  const first = out.recordText;
+  document.querySelectorAll(".h-scale button")[3].click();
+  await wait(900);
+  out.recordAfterClick = (document.querySelector(".h-rec-name") || {}).textContent || "";
+  out.recordChanged = out.recordAfterClick !== first;
 
   /* --- E: open, focus, exit --- */
   document.querySelector("#heroCta").focus();
@@ -555,23 +578,48 @@ check("the disc is not rendered below 1080px", () => {
   return "hidden, and nothing rendered into it";
 });
 
-check("the hero disc carries a real rendered pass", () => {
-  assert(acts.heroPass, ".h-pass never appeared — heroSubject() did not run");
-  assert(acts.heroPassW > 80, `.h-pass is only ${acts.heroPassW}px wide`);
-  return `${acts.heroPassW}px canvas in the disc`;
+check("the hero disc carries a screened plate", () => {
+  assert(acts.heroPlate, ".h-plate never appeared — heroSubject() did not run");
+  assert(acts.heroPlateW > 80, `.h-plate is only ${acts.heroPlateW}px wide`);
+  return `${acts.heroPlateW}px canvas in the disc`;
 });
 
 check("the slat reveal opens and does not snap shut when it ends", () => {
   assert(acts.heroDiscLit, "the disc never got its `lit` class");
   // 9% is the band period: at 9% the opaque bands touch and the mask is open.
-  // A `backwards` fill here would revert --slat to 0% and hide the card.
-  assert(/9%/.test(acts.heroPassMask),
-    `mask settled at "${acts.heroPassMask}" — expected the bands fully open at 9%`);
+  // A `backwards` fill here would revert --slat to 0% and hide the plate.
+  assert(/9%/.test(acts.heroPlateMask),
+    `mask settled at "${acts.heroPlateMask}" — expected the bands fully open at 9%`);
   return "mask open at 9%";
 });
 
-check("reduced motion shows the pass with no slat and no disc entrance", () => {
-  assert(reduced.meta.passPresent, "reduced motion never rendered the hero pass");
+// The spec is explicit: the loop runs only while something is live and stops
+// itself otherwise. An always-on rAF is invisible until it is a battery bug.
+check("the halftone loop stops when nothing is moving", () => {
+  assert(acts.idleRepaints >= 0, "no paint counter — window.__htPaints is missing");
+  assert(acts.idleRepaints === 0,
+    `the screen repainted ${acts.idleRepaints} times while idle — the rAF never stopped`);
+  return "0 repaints while idle";
+});
+
+check("the rotation scale is complete, labelled and single-current", () => {
+  assert(acts.scaleBars === 7, `${acts.scaleBars} scale bars, expected 7`);
+  assert(acts.currentBars === 1, `${acts.currentBars} bars marked aria-current, expected exactly 1`);
+  assert(acts.barsLabelled, "a scale bar is missing its `Show <designation>` label");
+  assert(acts.plateHidden, ".h-disc is not aria-hidden — the canvas is decoration");
+  return `${acts.scaleBars} bars, one current, canvas hidden from AT`;
+});
+
+check("choosing a subject re-screens and re-keys the record line", () => {
+  assert(acts.recordText, "the record line is empty");
+  assert(acts.recordStd, "the record line has no standard");
+  assert(acts.recordChanged,
+    `record line still reads "${acts.recordAfterClick}" after choosing another subject`);
+  return `"${acts.recordText}" -> "${acts.recordAfterClick}"`;
+});
+
+check("reduced motion shows the plate with no slat and no disc entrance", () => {
+  assert(reduced.meta.passPresent, "reduced motion never rendered the hero plate");
   assert(!reduced.meta.discLit,
     "the `lit` class was applied under reduced motion — the disc and slats will animate");
   return "pass at rest, unanimated";
