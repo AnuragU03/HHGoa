@@ -211,6 +211,12 @@ check("reduced motion leaves the canvas visible", () => {
   return "opacity 1 throughout";
 });
 
+check("the form is reachable by scrolling, without clicking Create", () => {
+  assert(!desktop.meta.appHidden, "#app still carries the hidden attribute");
+  assert(desktop.samples.end.appVisible, "#app is not rendered at the bottom of the page");
+  return "#app in the document from first paint";
+});
+
 /* ---------- report ---------- */
 const pass = results.filter((r) => r.ok).length;
 console.log("\n  HH Goa 2026 — scroll-state probe\n  " + "-".repeat(58));

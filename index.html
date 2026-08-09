@@ -281,7 +281,8 @@
   }
   .h-foot b{font-weight:700}
   #hero[hidden]{display:none}
-  #app[hidden]{display:none}
+  /* #app is no longer hidden — it is the panel the hero scrolls into, and
+     display:none cannot participate in a scroll timeline. */
 
   /* ---------- A. hero entrance (one shot, on load) ----------
      Every start state lives in a `from` keyframe with fill-mode:backwards,
@@ -321,29 +322,6 @@
   .h-feats li:nth-child(2){--i:1} .h-feats li:nth-child(3){--i:2}
   .h-feats li:nth-child(4){--i:3} .h-feats li:nth-child(5){--i:4}
   .h-foot      { animation:hFoot calc(420ms*var(--k)) var(--ease-out) calc(900ms*var(--k)) backwards }
-
-  /* ---------- C. hero -> app ---------- */
-  @keyframes heroOut{ to{opacity:0;transform:scale(.97)} }
-  @keyframes appIn  { from{opacity:0;transform:translateY(16px)} }
-  @keyframes riseIn { from{opacity:0;transform:translateY(12px)} }
-
-  /* fixed so the two sections overlap for the 280ms they coexist instead of
-     stacking and doubling the page height */
-  #hero.leaving{
-    position:fixed;inset:0;z-index:150;pointer-events:none;
-    animation:heroOut 280ms var(--ease-inout) forwards;
-  }
-  /* abandoning the intro: freeze it where it got to. Snapping the unstarted
-     rows to final would pop them in during the fade out. */
-  #hero.leaving *,#hero.leaving::before,#hero.leaving::after{animation-play-state:paused}
-
-  #app.entering{ animation:appIn 300ms var(--ease-out) 120ms backwards }
-  #app.entering .panel,
-  #app.entering .stage{ animation:riseIn 260ms var(--ease-out) backwards }
-  #app.entering .panel:nth-of-type(1){animation-delay:180ms}
-  #app.entering .panel:nth-of-type(2){animation-delay:240ms}
-  #app.entering .panel:nth-of-type(3){animation-delay:300ms}
-  #app.entering .stage               {animation-delay:360ms}
 
   @media(max-width:560px){
     /* 12 individually animated layers is where a low-end Android janks —
@@ -423,6 +401,7 @@
 <body>
 
 <!-- ===================== HERO ===================== -->
+<div class="hero-stage">
 <section id="hero">
   <nav class="h-nav">
     <div class="h-studio">Goa Entry Visa<small>Unofficial · Open Trials</small></div>
@@ -459,9 +438,10 @@
     Fan-made for HH Goa 2026 Open Trials · Task&nbsp;#1 · <b>#FrameInGoa</b>
   </div>
 </section>
+</div><!-- /.hero-stage -->
 
 <!-- ===================== APP ===================== -->
-<div id="app" hidden>
+<div id="app">
 <div class="wrap">
 
   <header class="top">
@@ -1869,36 +1849,21 @@ const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   });
 })();
 
-const HERO_OUT = 280;   // keep in step with #hero.leaving
-const APP_IN   = 420;   // 120ms delay + 300ms — when #app itself has landed
-
+/* Create is the instant path: it skips the scroll cinematic entirely and
+   drops you straight on the form. The scroll transition is for people who
+   scroll; it must never become a tax on people who don't. */
 function enterApp(){
-  const hero = $("#hero"), app = $("#app");
-  if(!app.hidden) return;                    // already in, or double-clicked
-  if(!hero.hidden) history.replaceState(null, "", "#create");
-
-  const focusFirst = () => {
-    const first = $(".tabs button[data-mode]");
-    if(first) first.focus({ preventScroll:true });
-  };
-
-  // render() stays inline: the canvas must be painted before it is visible,
-  // otherwise the first frame of the transition shows an empty stage.
-  app.hidden = false;
-  window.scrollTo(0, 0);
+  const app = $("#app");
+  if(location.hash !== "#create") history.replaceState(null, "", "#create");
+  app.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" });
   render();
-
-  if(REDUCED){ hero.hidden = true; focusFirst(); return; }
-
-  hero.classList.add("leaving");
-  app.classList.add("entering");
-  setTimeout(() => { hero.hidden = true; hero.classList.remove("leaving"); }, HERO_OUT);
-  // focus lands after the section has settled so the browser has nothing
-  // left to scroll into view mid-animation
-  setTimeout(() => { app.classList.remove("entering"); focusFirst(); }, APP_IN);
+  // A click is a user action, so moving focus is correct here. Scrolling is
+  // not, which is why the scrubbed path has no focus call at all.
+  const first = $(".tabs button[data-mode]");
+  if(first) first.focus({ preventScroll:true });
 }
 $("#heroCta").addEventListener("click", enterApp);
-if(location.hash === "#create") { $("#hero").hidden = true; $("#app").hidden = false; }
+if(location.hash === "#create") $("#app").scrollIntoView({ block:"start" });
 
 /* ---------- share status modal ----------
    Replaces a toast that vanishes before you've read it. The X flow does
