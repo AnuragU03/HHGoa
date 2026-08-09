@@ -334,7 +334,7 @@ CDN must be `cdnjs.cloudflare.com` or `cdn.jsdelivr.net`, loaded `defer`, and th
 
 ```bash
 npm test       # render harness — must stay 22/22 (animation JS below the RENDER LOOP marker)
-npm run probe  # scroll + interaction probe — must stay 28/28
+npm run probe  # scroll + interaction probe — must stay 29/29
 ```
 
 The probe runs four Chrome passes: scroll state at 1280 and 390, a

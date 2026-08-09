@@ -88,6 +88,8 @@ const COLLECTOR = `(async function(){
   out.meta.footTop      = document.querySelector(".h-foot").offsetTop;
   out.meta.passPresent  = !!document.querySelector(".h-pass");
   out.meta.discLit      = document.querySelector(".h-disc").classList.contains("lit");
+  out.meta.markHEarly   = document.querySelector(".h-mark").offsetHeight;
+  out.meta.heroHEarly   = document.querySelector("#hero").offsetHeight;
 
   // An unattached view timeline reports currentTime === null, and fill-mode
   // then pins every sample at the start state — which reads as "the animation
@@ -139,6 +141,22 @@ const COLLECTOR = `(async function(){
     window.scrollTo(0, s.scrollY);
     await settle();
   }
+
+  // Hero geometry, read late. Early in the load the wordmark can still be
+  // laying out, and a hero measured then is not the hero anyone sees.
+  await at(0);
+  if (out.meta.discDisplay !== "none") {
+    for (let i = 0; i < 200 && !document.querySelector(".h-pass"); i++) {
+      await new Promise(r => setTimeout(r, 25));
+    }
+  }
+  await settle();
+  out.meta.markH       = document.querySelector(".h-mark").offsetHeight;
+  out.meta.heroH       = document.querySelector("#hero").offsetHeight;
+  out.meta.footTop     = document.querySelector(".h-foot").offsetTop;
+  out.meta.passPresent = !!document.querySelector(".h-pass");
+  out.meta.discLit     = document.querySelector(".h-disc").classList.contains("lit");
+  out.meta.scrollRange = max();
 
   // share modal must still cover the viewport — a transformed ancestor
   // silently turns position:fixed into position:absolute
@@ -616,6 +634,20 @@ check("closing animates out, returns focus, and releases the tab trap", () => {
   assert(!acts.sheetOpenAfterClose, "#sheet still has the open attribute after the exit");
   assert(!acts.closingAfterClose, ".closing was left behind, so the next open starts mid-exit");
   return "fades out, unmounts, focus restored";
+});
+
+// splitMark() swaps the wordmark's text for per-letter inline-blocks, and
+// between that and the font settling the .wd spans measure ~239px instead of
+// 120. The wordmark is one line throughout — the line box is not. Unpinned,
+// that is a layout shift in the LCP element.
+check("the hero does not reflow between first paint and settling", () => {
+  for (const [n, p] of [["1280", desktop], ["390", mobile], ["reduced", reduced]]) {
+    assert(p.meta.markHEarly === p.meta.markH,
+      `${n}: wordmark is ${p.meta.markHEarly}px at first paint and ${p.meta.markH}px once settled`);
+    assert(p.meta.heroHEarly === p.meta.heroH,
+      `${n}: hero is ${p.meta.heroHEarly}px at first paint and ${p.meta.heroH}px once settled`);
+  }
+  return `mark ${desktop.meta.markH}px and hero ${desktop.meta.heroH}px, stable from first paint`;
 });
 
 /* ---------- report ---------- */

@@ -286,32 +286,67 @@
   .h-disc{ display:none }
 
   @media(min-width:1080px){
-    /* Three columns — text, subject, text. Side by side these cost less
-       height than sub stacked above feats, which is what buys room for the
-       disc without pushing the lime band below the fold. */
-    .h-row{
-      display:grid;
-      grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
-      align-items:center;
-      gap:clamp(18px,2.6vw,44px);
-      width:min(1120px,100%);
-    }
-    /* The subject now carries some of the hero, so the wordmark gives back
+    /* One centred column. The disc rises behind the bar and into the
+       wordmark, the feature chips run on a single line, and the paragraph is
+       pushed to the foot of the hero by an auto margin.
+
+       .h-row is display:contents at every width, so these are all flex items
+       of .h-body and `order` is enough to rearrange them — no second grid,
+       and the narrow layout below 1080px stays exactly as it was. */
+    /* --disc-rise stops at the wordmark's BASELINE, it does not cross it.
+       The wordmark is gold and so is the disc: any letterform that laps onto
+       the ink disappears. At rise 158 the R of HACKER was doing exactly that.
+       If the disc ever needs to ride higher, the type has to be knocked out
+       to ink inside the circle — a second clipped copy — not just moved. */
+    .h-body{ --disc-d:clamp(272px,26vw,366px); --disc-rise:clamp(78px,8.9vw,128px) }
+
+    /* The subject carries part of the hero now, so the wordmark gives back
        the height the disc needs. Without this the hero grows past 100dvh and
-       pushes the lime band below the fold — measured 53px over at 1440x900. */
-    .h-mark { font-size:clamp(120px,11vw,158px) }
+       the lime band leaves the first screen — measured 53px over at 1440x900. */
+    /* nowrap and an explicit height are both load-bearing, not cosmetic.
+       Between splitMark() replacing the text with per-letter inline-blocks
+       and the font settling, the .wd spans briefly measure ~239px instead of
+       120 — the wordmark is one line the whole time, but the line box is not.
+       Unpinned, that is a 119px layout shift in the LCP element, measured at
+       1280. Pinning the height to one line makes the transient invisible;
+       nowrap keeps a wider fallback face from turning it into a real wrap
+       that the pinned height would then clip. */
+    .h-mark{
+      font-size:clamp(120px,11vw,158px);
+      flex-wrap:nowrap;
+      height:calc(clamp(120px,11vw,158px) * .86);
+    }
     .h-bar  { margin-top:clamp(14px,2.2vw,22px) }
-    .h-sub  { margin:0;max-width:34ch;text-align:left }
-    .h-feats{ margin:0;flex-direction:column;align-items:flex-end;gap:8px }
+
+    /* Type sits above the ink. Both need a stacking position of their own or
+       the disc, which is a later sibling, paints over them. */
+    .h-mark, .h-bar, .h-feats, .h-sub{ position:relative; z-index:2 }
+
+    .h-feats{
+      order:1;flex-wrap:nowrap;margin:clamp(14px,2vw,22px) 0 0;
+      justify-content:center;
+    }
+    .h-sub{
+      order:2;margin:auto auto 0;padding-top:clamp(16px,2.4vw,30px);
+      max-width:62ch;text-align:center;
+    }
+
     .h-disc{
-      display:grid;place-items:center;
-      width:clamp(190px,17vw,244px);aspect-ratio:1;
-      border-radius:50%;
-      background:var(--sun);
+      display:grid;place-items:end center;
+      width:var(--disc-d);height:var(--disc-d);
+      /* Negative margin, not absolute positioning: the disc still reserves
+         the space it needs below the fold line, so nothing it pushes past
+         has to be positioned by hand. */
+      margin:calc(-1 * var(--disc-rise)) 0 0;
+      padding-bottom:6%;
+      border-radius:50%;background:var(--sun);
+      z-index:0;
     }
     /* Hard offset, no blur — the No-Blur Rule. */
+    /* 40%, not more: the card has to clear the info bar that crosses the
+       disc's upper third, or the bar cuts across the pass. */
     .h-pass{
-      display:block;width:64%;height:auto;
+      display:block;width:40%;height:auto;
       border-radius:6px;transform:rotate(-3deg);
       box-shadow:7px 7px 0 rgba(6,40,24,.38);
     }
