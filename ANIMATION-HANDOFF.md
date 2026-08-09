@@ -122,10 +122,21 @@ Accessibility: splitting destroys the accessible name. Set `aria-label="Hacker G
 **Added 2026-08-09.** Plan:
 `docs/superpowers/plans/2026-08-09-hero-disc-subject.md`.
 
-At ≥1080px the sub/feature band becomes a three-column row — copy, subject,
-feature list — with a solid gold disc carrying a **live-rendered builder
-pass**, not a stock image. The hero demonstrates the product using
-`renderPass()`, which already exists, and ships no new asset.
+At ≥1080px the hero is one centred column: wordmark, info bar, then a solid
+gold disc carrying a **live-rendered builder pass**, feature chips on a single
+line, and the paragraph pushed to the foot by an auto margin. The disc rises
+behind the bar on a negative margin so it tucks under the wordmark. `.h-row`
+is `display:contents` at every width, so `order` alone does the rearranging
+and the layout below 1080px is untouched.
+
+The subject is a real pass from `renderPass()`, not stock art — the hero
+demonstrates the product and ships no new asset.
+
+**`--disc-rise` stops at the wordmark's baseline and must not cross it.** The
+wordmark and the disc are both gold: any letterform that laps onto the ink
+disappears. At rise 158 the R of HACKER did exactly that. Riding higher means
+knocking the type out to ink inside the circle — a second clipped copy — not
+just moving the disc.
 
 | Layer | From | To | Timing |
 |---|---|---|---|
@@ -151,6 +162,16 @@ Things that will bite whoever touches this next:
   `clamp(120px, 11vw, 158px)` at ≥1080px to pay for it, which also puts the
   lockup on one line. `npm run probe` now measures this — with `offsetTop`,
   not `getBoundingClientRect`, since the band enters on a `translateY(100%)`.
+- **`.h-mark` carries an explicit one-line height at ≥1080px.** Between
+  `splitMark()` swapping the text for per-letter inline-blocks and the font
+  settling, the `.wd` spans measure ~239px instead of 120 — the wordmark is
+  one line throughout, the line box is not. Unpinned that is a 119px layout
+  shift in the LCP element. `flex-wrap: nowrap` goes with it, so a wider
+  fallback face cannot turn the transient into a real wrap that the pinned
+  height would then clip.
+- **Measure the hero late, never at first paint.** Reading geometry during
+  that transient made the probe report a 125px overflow and a 122px gap
+  between the motion and reduced-motion builds. Neither was real.
 - **`.h-row` is `display:contents` below 1080px**, so the narrow layout is
   byte-for-byte what it was and nothing is rendered into the hidden disc.
 
