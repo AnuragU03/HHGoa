@@ -12,6 +12,9 @@ Built for [Hacker House Goa 2026](https://hhgoa.com) Open Trials, Task #1.
 
 ## What it does
 
+A hero landing carries the HACKER गोवा HOUSE lockup over a halftone field; **Create** reveals the generator. It's a hidden section rather than a route, so entering costs no navigation and the canvas is already warm by the time it appears — `#create` deep-links straight past it.
+
+
 Three output formats, one shared roster — switching modes never loses your data.
 
 | Mode | Size | What it's for |
@@ -154,6 +157,9 @@ WCAG 2.1 AA. Every foreground/background pair in the UI was measured, not eyebal
 - **Canvas** — `role="img"` with a live `aria-label` naming the mode, the builder and their class.
 - **iOS** — inputs are 16px so Safari doesn't zoom the page on focus.
 - **Motion** — `prefers-reduced-motion` disables all transitions and the decode shimmer.
+- **Modal** — the share status dialog traps focus, closes on Escape or backdrop click, and returns focus to the button that opened it.
+
+The hero gradient was measured, not eyeballed, and the first attempt failed: fading to lime put the body copy on a mid-tone at 3.7:1. The gradient now stays green top to bottom and the bright colour lives in a solid footer band, where dark text sits on it at 6.2:1.
 
 ---
 
