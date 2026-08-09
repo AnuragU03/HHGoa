@@ -32,6 +32,16 @@
     --dim-2:#7E7A73;         /* 4.5:1 — smallest we go */
     --tap:44px;              /* WCAG 2.5.5 minimum target */
     --r:14px;
+
+    /* hero palette */
+    --hero-0:#042416; --hero-1:#07472C; --hero-2:#0B5D3B;
+    --lime:#8FBB2C; --magenta:#E8286B; --cream:#FDF6E3; --ink-goa:#08331F;
+
+    /* motion */
+    --dur-fast:140ms; --dur-base:260ms; --dur-slow:520ms; --dur-hero:900ms;
+    --ease-out:cubic-bezier(.22,1,.36,1);
+    --ease-snap:cubic-bezier(.2,.9,.3,1.25);
+    --ease-inout:cubic-bezier(.65,0,.35,1);
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
@@ -177,7 +187,7 @@
      where dark text sits on it at 6.2:1. */
   #hero{
     position:relative;min-height:100dvh;display:flex;flex-direction:column;
-    background:linear-gradient(175deg,#042416 0%,#07472C 50%,#0B5D3B 100%);
+    background:linear-gradient(175deg,var(--hero-0) 0%,var(--hero-1) 50%,var(--hero-2) 100%);
     overflow:hidden;
   }
   /* halftone field — two radial-gradient tiles, no image asset needed */
@@ -191,7 +201,7 @@
   }
   #hero::after{
     content:"";position:absolute;left:0;right:0;bottom:0;height:52%;
-    background-image:radial-gradient(#8FBB2C 1.6px, transparent 1.7px);
+    background-image:radial-gradient(var(--lime) 1.6px, transparent 1.7px);
     background-size:13px 13px;
     -webkit-mask-image:linear-gradient(transparent, #000 88%);
     mask-image:linear-gradient(transparent, #000 88%);
@@ -209,7 +219,7 @@
   .h-navspace{margin-left:auto;display:flex;align-items:center;gap:10px}
   a.h-ghost{
     font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.14em;
-    color:#FDF6E3;text-decoration:none;padding:12px 14px;border-radius:9px;
+    color:var(--cream);text-decoration:none;padding:12px 14px;border-radius:9px;
     min-height:var(--tap);display:inline-flex;align-items:center;
   }
   a.h-ghost:hover{color:#FFD400}
@@ -219,10 +229,10 @@
     justify-content:center;min-height:var(--tap);padding:13px 30px;border-radius:4px;
     background:#FFD400;color:#0A3B25;font-weight:700;font-size:14px;letter-spacing:.18em;
     font-family:'JetBrains Mono',monospace;text-transform:uppercase;
-    box-shadow:4px 4px 0 #E8286B;transition:transform .12s, box-shadow .12s;
+    box-shadow:4px 4px 0 var(--magenta);transition:transform .12s, box-shadow .12s;
   }
-  .h-cta:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #E8286B}
-  .h-cta:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #E8286B}
+  .h-cta:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--magenta)}
+  .h-cta:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--magenta)}
 
   .h-body{
     position:relative;z-index:2;flex:1;display:flex;flex-direction:column;
@@ -237,7 +247,7 @@
   }
   .h-mark .badge{
     display:inline-flex;align-items:center;justify-content:center;
-    background:#E8286B;color:#FFF3D6;border-radius:.24em;
+    background:var(--magenta);color:#FFF3D6;border-radius:.24em;
     padding:.02em .20em .12em;font-size:.60em;transform:rotate(-3.5deg);
     box-shadow:0 4px 0 rgba(6,40,24,.30);
   }
@@ -251,7 +261,7 @@
   }
   .h-bar span:last-child{color:rgba(253,246,227,.78)}
   .h-sub{
-    margin:22px auto 0;max-width:60ch;color:rgba(253,246,227,.94);
+    margin:22px auto 0;max-width:60ch;color:rgba(253,246,227,.94);   /* --cream @ .94 */
     font-size:clamp(14px,2.1vw,17px);line-height:1.55;
   }
   .h-feats{
@@ -265,13 +275,84 @@
   .h-foot{
     position:relative;z-index:2;margin-top:26px;
     padding:15px clamp(16px,4vw,44px);text-align:center;
-    background:#8FBB2C;border-top:3px solid #FFD400;
+    background:var(--lime);border-top:3px solid #FFD400;
     font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.11em;
-    color:#08331F;font-weight:500;
+    color:var(--ink-goa);font-weight:500;
   }
   .h-foot b{font-weight:700}
   #hero[hidden]{display:none}
   #app[hidden]{display:none}
+
+  /* ---------- A. hero entrance (one shot, on load) ----------
+     Every start state lives in a `from` keyframe with fill-mode:backwards,
+     never in the base rule. That way the reduced-motion `animation:none`
+     override at the bottom of this sheet leaves everything at its final
+     resting position instead of stranding it invisible.
+
+     `--k` scales the whole timeline from one place, so the <560px budget
+     is a single number rather than 9 rewritten delays. */
+  #hero{--k:1;--stg:26ms}
+  @media(min-width:561px) and (max-width:900px){ #hero{--stg:18ms} }
+  @media(max-width:560px){ #hero{--k:.53} }   /* 1320ms -> ~700ms */
+
+  @keyframes hDots { from{opacity:0;transform:scale(1.06)} }
+  @keyframes hNav  { from{opacity:0;transform:translateY(-12px)} }
+  /* the fade is done by 30% (=138ms) — the wordmark is the LCP element and
+     a long opacity ramp pushes LCP by its full duration */
+  @keyframes hLtr  { from{opacity:0;transform:translateY(.32em)} 30%{opacity:1} }
+  @keyframes hBadge{ from{transform:rotate(-14deg) scale(.6)} }
+  @keyframes hBar  { from{clip-path:inset(0 100% 0 0)} }
+  @keyframes hSub  { from{opacity:0;transform:translateY(10px)} }
+  @keyframes hFeat { from{opacity:0;transform:scale(.9)} }
+  @keyframes hFoot { from{transform:translateY(100%)} }
+
+  #hero::before{ animation:hDots calc(var(--dur-hero)*var(--k)) var(--ease-out) backwards }
+  .h-nav       { animation:hNav  calc(420ms*var(--k)) var(--ease-out) calc(80ms*var(--k)) backwards }
+  .h-mark .wd  { display:inline-block }
+  .h-mark .ltr { display:inline-block;
+                 animation:hLtr calc(460ms*var(--k)) var(--ease-out)
+                           calc((160ms + var(--i,0)*var(--stg))*var(--k)) backwards }
+  .h-mark .badge{ animation:hBadge calc(420ms*var(--k)) var(--ease-snap)
+                            calc((160ms + var(--i,0)*var(--stg))*var(--k)) backwards }
+  .h-bar       { animation:hBar  calc(var(--dur-slow)*var(--k)) var(--ease-out) calc(560ms*var(--k)) backwards }
+  .h-sub       { animation:hSub  calc(420ms*var(--k)) var(--ease-out) calc(640ms*var(--k)) backwards }
+  .h-feats li  { animation:hFeat calc(300ms*var(--k)) var(--ease-snap)
+                           calc((720ms + var(--i,0)*60ms)*var(--k)) backwards }
+  .h-feats li:nth-child(2){--i:1} .h-feats li:nth-child(3){--i:2}
+  .h-feats li:nth-child(4){--i:3} .h-feats li:nth-child(5){--i:4}
+  .h-foot      { animation:hFoot calc(420ms*var(--k)) var(--ease-out) calc(900ms*var(--k)) backwards }
+
+  /* ---------- C. hero -> app ---------- */
+  @keyframes heroOut{ to{opacity:0;transform:scale(.97)} }
+  @keyframes appIn  { from{opacity:0;transform:translateY(16px)} }
+  @keyframes riseIn { from{opacity:0;transform:translateY(12px)} }
+
+  /* fixed so the two sections overlap for the 280ms they coexist instead of
+     stacking and doubling the page height */
+  #hero.leaving{
+    position:fixed;inset:0;z-index:150;pointer-events:none;
+    animation:heroOut 280ms var(--ease-inout) forwards;
+  }
+  /* abandoning the intro: freeze it where it got to. Snapping the unstarted
+     rows to final would pop them in during the fade out. */
+  #hero.leaving *,#hero.leaving::before,#hero.leaving::after{animation-play-state:paused}
+
+  #app.entering{ animation:appIn 300ms var(--ease-out) 120ms backwards }
+  #app.entering .panel,
+  #app.entering .stage{ animation:riseIn 260ms var(--ease-out) backwards }
+  #app.entering .panel:nth-of-type(1){animation-delay:180ms}
+  #app.entering .panel:nth-of-type(2){animation-delay:240ms}
+  #app.entering .panel:nth-of-type(3){animation-delay:300ms}
+  #app.entering .stage               {animation-delay:360ms}
+
+  @media(max-width:560px){
+    /* 12 individually animated layers is where a low-end Android janks —
+       animate the two Latin words and the badge as three blocks instead */
+    .h-mark .ltr{animation:none}
+    .h-mark .wd { animation:hLtr calc(460ms*var(--k)) var(--ease-out)
+                            calc((160ms + var(--w,0)*90ms)*var(--k)) backwards }
+    .h-mark .badge{animation-delay:calc((160ms + var(--w,0)*90ms)*var(--k))}
+  }
 
   @media(max-width:560px){
     .h-nav{padding:14px 14px}
@@ -1751,14 +1832,70 @@ function say(msg){ $("#live").textContent = msg; }
 /* ---------- hero ----------
    The tool is hidden rather than on a separate route, so entering it costs
    no navigation and the canvas is already warm by the time it appears. */
+
+/* The CSS guard at the bottom of the stylesheet only stops CSS animations.
+   Anything driven from here has to check for itself. */
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* Split the wordmark for the per-letter entrance.
+   Two rules: the Devanagari badge is never split (splitting गोवा detaches
+   the ो matra), and the letters go inside a per-word wrapper — .h-mark is
+   a flex row with a .10em gap, so bare letter spans would each become a
+   flex item and the gap would blow the lockup apart. */
+(function splitMark(){
+  const mark = $(".h-mark");
+  if(!mark || REDUCED) return;              // reduced motion keeps the real text node
+  mark.setAttribute("aria-label", "Hacker Goa House");
+  let i = 0, w = 0;
+  [...mark.childNodes].forEach(node => {
+    if(node.nodeType === 3){                                  // "HACKER" / "HOUSE"
+      const word = document.createElement("span");
+      word.className = "wd";
+      word.setAttribute("aria-hidden", "true");
+      word.style.setProperty("--w", w++);
+      for(const ch of node.textContent.trim()){
+        const s = document.createElement("span");
+        s.className = "ltr";
+        s.textContent = ch;
+        s.style.setProperty("--i", i++);
+        word.appendChild(s);
+      }
+      mark.replaceChild(word, node);
+    }else{                                                    // .badge — left whole
+      node.setAttribute("aria-hidden", "true");
+      node.style.setProperty("--i", i++);
+      node.style.setProperty("--w", w++);
+    }
+  });
+})();
+
+const HERO_OUT = 280;   // keep in step with #hero.leaving
+const APP_IN   = 420;   // 120ms delay + 300ms — when #app itself has landed
+
 function enterApp(){
-  if(!$("#hero").hidden) history.replaceState(null, "", "#create");
-  $("#hero").hidden = true;
-  $("#app").hidden  = false;
+  const hero = $("#hero"), app = $("#app");
+  if(!app.hidden) return;                    // already in, or double-clicked
+  if(!hero.hidden) history.replaceState(null, "", "#create");
+
+  const focusFirst = () => {
+    const first = $(".tabs button[data-mode]");
+    if(first) first.focus({ preventScroll:true });
+  };
+
+  // render() stays inline: the canvas must be painted before it is visible,
+  // otherwise the first frame of the transition shows an empty stage.
+  app.hidden = false;
   window.scrollTo(0, 0);
-  const first = $(".tabs button[data-mode]");
-  if(first) first.focus({ preventScroll:true });
   render();
+
+  if(REDUCED){ hero.hidden = true; focusFirst(); return; }
+
+  hero.classList.add("leaving");
+  app.classList.add("entering");
+  setTimeout(() => { hero.hidden = true; hero.classList.remove("leaving"); }, HERO_OUT);
+  // focus lands after the section has settled so the browser has nothing
+  // left to scroll into view mid-animation
+  setTimeout(() => { app.classList.remove("entering"); focusFirst(); }, APP_IN);
 }
 $("#heroCta").addEventListener("click", enterApp);
 if(location.hash === "#create") { $("#hero").hidden = true; $("#app").hidden = false; }
