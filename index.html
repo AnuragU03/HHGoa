@@ -414,6 +414,32 @@
       animation-range:cover 0% contain 0%;
     }
 
+    /* The preview resolves as the panel arrives, so #preview is never seen
+       through a 3D transform. opacity lives on .canvas-hold, never on
+       #preview, and only in this keyframe — a base rule here would leave
+       reduced-motion users with a permanently invisible canvas. */
+    @keyframes canvasArrive{
+      from{ opacity:0 }
+      85% { opacity:0 }
+      to  { opacity:1 }
+    }
+    .canvas-hold{
+      animation:canvasArrive linear both;
+      animation-timeline:--panel;
+      animation-range:cover 0% contain 0%;
+    }
+
+    @media (max-width:560px){
+      /* -72deg on a 390px-wide panel foreshortens it into an unreadable
+         sliver, and a second composited layer is where a low-end Android
+         starts dropping frames */
+      @keyframes panelRise{
+        from{ transform:perspective(900px) rotateX(-48deg) }
+        to  { transform:perspective(900px) rotateX(0deg) }
+      }
+      #app::before{ display:none }
+    }
+
    }
   }
 

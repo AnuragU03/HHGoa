@@ -103,6 +103,7 @@ const COLLECTOR = `(async function(){
       scrollWidth:    document.documentElement.scrollWidth,
       appTransform:   cs("#app", "transform"),
       appReflectOp:   cs("#app", "opacity", "::before"),
+      appReflectDisp: cs("#app", "display", "::before"),
       heroBodyTr:     cs(".h-body", "transform"),
       canvasHoldOp:   cs(".canvas-hold", "opacity"),
       previewTr:      cs("#preview", "transform"),
@@ -378,6 +379,26 @@ check("reflection is present at the top and gone by the end", () => {
   assert(top > 0.05, `reflection opacity at top is ${top} — layer is not rendering`);
   assert(end < 0.02, `reflection opacity at end is ${end} — it should be gone`);
   return `${top} at top, ${end} at end`;
+});
+
+check("canvas is hidden while the panel is tilted and visible when flat", () => {
+  if (!desktop.meta.hasViewTL) return "SKIPPED — no scroll-timeline support";
+  const top = Number(desktop.samples.top.canvasHoldOp);
+  const end = Number(desktop.samples.end.canvasHoldOp);
+  assert(top < 0.05, `.canvas-hold opacity at top is ${top} — the preview is visible through the 3D skew`);
+  assert(end > 0.95, `.canvas-hold opacity at end is ${end} — the preview never arrives`);
+  return `${top} at top, ${end} at end`;
+});
+
+check("mobile drops the reflection and eases the tilt", () => {
+  if (!mobile.meta.hasViewTL) return "SKIPPED — no scroll-timeline support";
+  // opacity is the wrong question here: a display:none pseudo reports 1.
+  assert(mobile.samples.top.appReflectDisp === "none",
+    `reflection still rendering at 390px: display ${mobile.samples.top.appReflectDisp}`);
+  const t = tiltDeg(mobile.samples.top.appTransform);
+  assert(Math.abs(t) > 30 && Math.abs(t) < 60,
+    `tilt at 390px is ${t.toFixed(1)}deg — expected the eased -48deg, not the desktop -72deg`);
+  return `reflection dropped, ${t.toFixed(0)}deg tilt`;
 });
 
 check("the panel is on screen while it flips", () => {
