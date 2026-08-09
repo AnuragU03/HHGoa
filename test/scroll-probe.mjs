@@ -78,6 +78,17 @@ const COLLECTOR = `(async function(){
   out.meta.hasViewTL    = CSS.supports("animation-timeline: view()");
   out.meta.appHidden    = !!document.querySelector("#app").hidden;
 
+  // Hero subject. heroH/footTop catch the silent failure: adding anything to
+  // the hero grows it past 100dvh and pushes the lime band below the fold.
+  out.meta.discDisplay  = cs(".h-disc", "display");
+  // offsetHeight/offsetTop, not getBoundingClientRect: the band enters on a
+  // translateY(100%) and the rect would report where it is mid-entrance
+  // rather than where it lays out.
+  out.meta.heroH        = document.querySelector("#hero").offsetHeight;
+  out.meta.footTop      = document.querySelector(".h-foot").offsetTop;
+  out.meta.passPresent  = !!document.querySelector(".h-pass");
+  out.meta.discLit      = document.querySelector(".h-disc").classList.contains("lit");
+
   // An unattached view timeline reports currentTime === null, and fill-mode
   // then pins every sample at the start state — which reads as "the animation
   // never moves" rather than "not ready yet". Wait for it to attach.
@@ -195,6 +206,19 @@ const INTERACT = `(async function(){
   out.sheenAfterPhoto = hold.classList.contains("sheen");
   out.peakAnims = peak;
   out.sheenAnim = getComputedStyle(hold, "::after").animationName;
+
+  /* --- hero subject: deferred off the LCP path, so wait for it --- */
+  for (let i = 0; i < 240; i++) {
+    if (document.querySelector(".h-pass")) break;
+    await wait(50);
+  }
+  const pass = document.querySelector(".h-pass");
+  out.heroPass     = !!pass;
+  out.heroDiscLit  = document.querySelector(".h-disc").classList.contains("lit");
+  out.heroPassMask = pass ? getComputedStyle(pass).maskImage : "";
+  // offsetWidth: the disc is still scaling in, and a rect would measure the
+  // animation rather than the layout.
+  out.heroPassW    = pass ? pass.offsetWidth : 0;
 
   /* --- E: open, focus, exit --- */
   document.querySelector("#heroCta").focus();
@@ -490,6 +514,49 @@ check("hero starts flush with the top of the document", () => {
   assert(Math.abs(desktop.samples.top.heroTop) <= 1,
     `hero is not at the top at scroll 0 — ${g("top")}`);
   return [g("top"), g("vh50"), g("vh100")].join(" | ");
+});
+
+/* --- hero subject --- */
+// The failure this exists for is silent: anything added to the hero grows it
+// past 100dvh, and the lime band quietly leaves the first screen.
+check("the hero still fits one viewport with the disc in it", () => {
+  for (const [w, p] of [[1280, desktop], [390, mobile]]) {
+    assert(p.meta.heroH <= p.meta.clientHeight + 1,
+      `${w}px: hero is ${p.meta.heroH}px in a ${p.meta.clientHeight}px viewport`);
+    assert(p.meta.footTop < p.meta.clientHeight,
+      `${w}px: the lime band starts at ${p.meta.footTop}, below the ${p.meta.clientHeight}px fold`);
+  }
+  return `1280 ${desktop.meta.heroH}/${desktop.meta.clientHeight}, 390 ${mobile.meta.heroH}/${mobile.meta.clientHeight}`;
+});
+
+check("the disc is not rendered below 1080px", () => {
+  assert(mobile.meta.discDisplay === "none",
+    `at 390px .h-disc display is "${mobile.meta.discDisplay}"`);
+  assert(!mobile.meta.passPresent,
+    "a 1080x1350 pass was rendered at 390px, where the disc is not even displayed");
+  return "hidden, and nothing rendered into it";
+});
+
+check("the hero disc carries a real rendered pass", () => {
+  assert(acts.heroPass, ".h-pass never appeared — heroSubject() did not run");
+  assert(acts.heroPassW > 80, `.h-pass is only ${acts.heroPassW}px wide`);
+  return `${acts.heroPassW}px canvas in the disc`;
+});
+
+check("the slat reveal opens and does not snap shut when it ends", () => {
+  assert(acts.heroDiscLit, "the disc never got its `lit` class");
+  // 9% is the band period: at 9% the opaque bands touch and the mask is open.
+  // A `backwards` fill here would revert --slat to 0% and hide the card.
+  assert(/9%/.test(acts.heroPassMask),
+    `mask settled at "${acts.heroPassMask}" — expected the bands fully open at 9%`);
+  return "mask open at 9%";
+});
+
+check("reduced motion shows the pass with no slat and no disc entrance", () => {
+  assert(reduced.meta.passPresent, "reduced motion never rendered the hero pass");
+  assert(!reduced.meta.discLit,
+    "the `lit` class was applied under reduced motion — the disc and slats will animate");
+  return "pass at rest, unanimated";
 });
 
 /* --- B. ambient --- */

@@ -274,6 +274,48 @@
     font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.09em;
     color:#0A3B25;background:rgba(255,240,200,.92);padding:8px 13px;border-radius:99px;
   }
+
+  /* ---------- hero subject: disc + live pass ----------
+     The disc is a solid flat field, not a gradient — the Band Rule. The
+     wordmark never sits on it, so there is no gold-on-gold contrast problem.
+
+     A full circle is a departure from "rounded rectangles throughout"; it
+     reads as the limit of the existing 99px pill. Recorded in
+     docs/superpowers/plans/2026-08-09-hero-disc-subject.md, not smuggled in. */
+  .h-row { display:contents }
+  .h-disc{ display:none }
+
+  @media(min-width:1080px){
+    /* Three columns — text, subject, text. Side by side these cost less
+       height than sub stacked above feats, which is what buys room for the
+       disc without pushing the lime band below the fold. */
+    .h-row{
+      display:grid;
+      grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+      align-items:center;
+      gap:clamp(18px,2.6vw,44px);
+      width:min(1120px,100%);
+    }
+    /* The subject now carries some of the hero, so the wordmark gives back
+       the height the disc needs. Without this the hero grows past 100dvh and
+       pushes the lime band below the fold — measured 53px over at 1440x900. */
+    .h-mark { font-size:clamp(120px,11vw,158px) }
+    .h-bar  { margin-top:clamp(14px,2.2vw,22px) }
+    .h-sub  { margin:0;max-width:34ch;text-align:left }
+    .h-feats{ margin:0;flex-direction:column;align-items:flex-end;gap:8px }
+    .h-disc{
+      display:grid;place-items:center;
+      width:clamp(190px,17vw,244px);aspect-ratio:1;
+      border-radius:50%;
+      background:var(--sun);
+    }
+    /* Hard offset, no blur — the No-Blur Rule. */
+    .h-pass{
+      display:block;width:64%;height:auto;
+      border-radius:6px;transform:rotate(-3deg);
+      box-shadow:7px 7px 0 rgba(6,40,24,.38);
+    }
+  }
   .h-foot{
     position:relative;z-index:2;margin-top:26px;
     padding:15px clamp(16px,4vw,44px);text-align:center;
@@ -321,6 +363,33 @@
   @keyframes hDrift{
     from{ transform:translate3d(-8px,-8px,0) }
     to  { transform:translate3d(8px,8px,0) }
+  }
+
+  /* ---------- hero subject entrance ----------
+     The disc scales up, then the pass assembles out of horizontal slats.
+
+     The slat mask is a repeating gradient whose opaque band is one registered
+     custom property, so a single animatable value drives the whole reveal.
+     If @property is unsupported --slat never registers, the mask declaration
+     is invalid, and the card just renders — a safe degrade rather than an
+     invisible hero. Both animations are added by a `lit` class that only
+     appears when motion is allowed, so reduced motion never needs to undo a
+     start state. */
+  @property --slat{ syntax:"<percentage>"; inherits:false; initial-value:0% }
+
+  @keyframes hDisc{ from{ transform:scale(.8); opacity:0 } }
+  /* 9% is the band period, so 9% is fully open, not 100%. fill is `both`:
+     the END state has to persist, or --slat reverts to its 0% initial value
+     the instant the animation finishes and the mask closes over the card. */
+  @keyframes hSlat{ from{ --slat:0% } to{ --slat:9% } }
+
+  .h-disc.lit         { animation:hDisc 620ms var(--ease-snap) backwards }
+  .h-disc.lit .h-pass{
+    animation:hSlat 780ms var(--ease-out) 160ms both;
+    -webkit-mask-image:repeating-linear-gradient(
+      to bottom, #000 0 var(--slat), transparent var(--slat) 9%);
+    mask-image:repeating-linear-gradient(
+      to bottom, #000 0 var(--slat), transparent var(--slat) 9%);
   }
   @keyframes hSway{
     0%,100%{ transform:rotate(-3.5deg) }
@@ -605,19 +674,29 @@
       <span>247 seats · #FrameInGoa</span>
     </div>
 
-    <p class="h-sub">
-      Clear immigration and get your builder pass. Drop a photo, get a stamped entry visa
-      with your builder class and a QR that resolves to your own pass page.
-      Works with any photo — iPhone HEIC included — and pulls your whole crew into one frame.
-    </p>
+    <!-- .h-row is display:contents below 1080px, so the sub and the feature
+         list stay direct children of .h-body and the narrow layout is byte
+         for byte what it was before the disc existed. -->
+    <div class="h-row">
+      <p class="h-sub">
+        Clear immigration and get your builder pass. Drop a photo, get a stamped entry visa
+        with your builder class and a QR that resolves to your own pass page.
+        Works with any photo — iPhone HEIC included — and pulls your whole crew into one frame.
+      </p>
 
-    <ul class="h-feats">
-      <li>NO SIGNUP</li>
-      <li>~3 SECONDS</li>
-      <li>HEIC + ANY ASPECT</li>
-      <li>SCANNABLE QR</li>
-      <li>CREW OF 3</li>
-    </ul>
+      <!-- The subject. Filled by heroSubject() with a real rendered pass, so
+           the hero demonstrates the product instead of describing it. Empty
+           and hidden below 1080px. -->
+      <div class="h-disc" aria-hidden="true"></div>
+
+      <ul class="h-feats">
+        <li>NO SIGNUP</li>
+        <li>~3 SECONDS</li>
+        <li>HEIC + ANY ASPECT</li>
+        <li>SCANNABLE QR</li>
+        <li>CREW OF 3</li>
+      </ul>
+    </div>
   </div>
 
   <div class="h-foot">
@@ -1997,6 +2076,43 @@ function toast(msg){
 }
 function say(msg){ $("#live").textContent = msg; }
 
+/* ---------- hero subject ----------
+   Draws a real pass into the hero disc, so the hero demonstrates the product
+   rather than describing it. renderPass() produces a 1080x1350 canvas, which
+   has no business on the LCP path — the wordmark is the LCP element — so this
+   runs only once the entrance has committed. The slat reveal covers the
+   arrival, which is what the reference does too: its subject lands ~0.6s in. */
+function heroSubject(){
+  const disc = $(".h-disc");
+  // matchMedia, not offsetParent: the disc is display:none below 1080px, and
+  // rendering a 1080x1350 canvas nobody will see is pure cost on the phones
+  // that can least afford it.
+  if(!disc || !matchMedia("(min-width:1080px)").matches) return;
+
+  const sample = {
+    name:"Anjali Prabhu", stack:"ts · rust · solidity", img:null, busy:false,
+    github:"", x:"", linkedin:"", location:"",
+  };
+  const card = renderPass(sample, 1);
+  card.className = "h-pass";
+  card.setAttribute("aria-hidden", "true");
+  disc.replaceChildren(card);
+  if(!REDUCED) disc.classList.add("lit");
+}
+
+/* Fonts change the pass metrics, so wait for them when we can — but never
+   block on them: a font that never resolves must not cost the hero its
+   subject. Called below, once REDUCED exists. */
+function scheduleHeroSubject(){
+  if(REDUCED) return heroSubject();
+  const start = () => setTimeout(heroSubject, 900);   // after the entrance commits
+  if(document.fonts && document.fonts.ready){
+    Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]).then(start);
+  }else{
+    start();
+  }
+}
+
 /* ---------- D. the card-generated beat ----------
    The strongest moment in the tool is the instant a photo becomes a pass,
    so it gets the only celebratory motion in the app. Fired from ingest()
@@ -2063,6 +2179,10 @@ const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
     }
   });
 })();
+
+// Must run below `const REDUCED`, not next to heroSubject() — reading it from
+// above is a temporal-dead-zone ReferenceError that kills the rest of the file.
+scheduleHeroSubject();
 
 /* Create is the instant path: it skips the scroll cinematic entirely and
    drops you straight on the form. The scroll transition is for people who

@@ -117,6 +117,46 @@ Total budget **1150ms**. Each row starts at the offset given.
 
 Accessibility: splitting destroys the accessible name. Set `aria-label="Hacker Goa House"` on `.h-mark` and `aria-hidden="true"` on the generated letter spans.
 
+### A2. Hero subject — disc + live pass (≥1080px)
+
+**Added 2026-08-09.** Plan:
+`docs/superpowers/plans/2026-08-09-hero-disc-subject.md`.
+
+At ≥1080px the sub/feature band becomes a three-column row — copy, subject,
+feature list — with a solid gold disc carrying a **live-rendered builder
+pass**, not a stock image. The hero demonstrates the product using
+`renderPass()`, which already exists, and ships no new asset.
+
+| Layer | From | To | Timing |
+|---|---|---|---|
+| `.h-disc.lit` | `scale(.8)`, opacity 0 | rest | 620ms `--ease-snap` |
+| `.h-disc.lit .h-pass` | slats closed | open | 780ms `--ease-out`, +160ms |
+
+Things that will bite whoever touches this next:
+
+- **`renderPass()` must not run on the LCP path.** It produces a 1080×1350
+  canvas. `scheduleHeroSubject()` waits for fonts (with a 2.5s cap, because a
+  font that never resolves must not cost the hero its subject) and then a
+  further 900ms. The slat reveal covers the arrival.
+- **`scheduleHeroSubject()` has to be called below `const REDUCED`.** Calling
+  it next to `heroSubject()` is a temporal-dead-zone `ReferenceError` that
+  kills every script after it — including the share modal.
+- **The slat mask is an `@property` percentage** animated `0% → 9%`, where 9%
+  is the band period. Fill is `both`: with `backwards`, `--slat` reverts to
+  its `0%` initial value the moment the animation ends and the mask closes
+  over the card. If `@property` is unsupported the custom property never
+  registers, the mask is invalid, and the card simply renders.
+- **The hero must still fit 100dvh.** Adding the disc pushed it 53px over and
+  moved the lime band below the fold; the wordmark's ceiling drops to
+  `clamp(120px, 11vw, 158px)` at ≥1080px to pay for it, which also puts the
+  lockup on one line. `npm run probe` now measures this — with `offsetTop`,
+  not `getBoundingClientRect`, since the band enters on a `translateY(100%)`.
+- **`.h-row` is `display:contents` below 1080px**, so the narrow layout is
+  byte-for-byte what it was and nothing is rendered into the hidden disc.
+
+**Open:** whether mobile should get the disc at the cost of dropping two
+feature chips. Not decided.
+
 ### B. Ambient — continuous, after entrance
 
 Keep this nearly free. Two layers maximum.
@@ -294,7 +334,7 @@ CDN must be `cdnjs.cloudflare.com` or `cdn.jsdelivr.net`, loaded `defer`, and th
 
 ```bash
 npm test       # render harness — must stay 22/22 (animation JS below the RENDER LOOP marker)
-npm run probe  # scroll + interaction probe — must stay 23/23
+npm run probe  # scroll + interaction probe — must stay 28/28
 ```
 
 The probe runs four Chrome passes: scroll state at 1280 and 390, a
