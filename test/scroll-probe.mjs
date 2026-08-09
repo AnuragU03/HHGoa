@@ -371,6 +371,15 @@ check("the flip completes within one viewport of scrolling", () => {
   return `${t0.toFixed(0)}deg -> ${t50.toFixed(0)}deg -> ${t100.toFixed(0)}deg over one viewport`;
 });
 
+check("reflection is present at the top and gone by the end", () => {
+  if (!desktop.meta.hasViewTL) return "SKIPPED — no scroll-timeline support";
+  const top = Number(desktop.samples.top.appReflectOp);
+  const end = Number(desktop.samples.end.appReflectOp);
+  assert(top > 0.05, `reflection opacity at top is ${top} — layer is not rendering`);
+  assert(end < 0.02, `reflection opacity at end is ${end} — it should be gone`);
+  return `${top} at top, ${end} at end`;
+});
+
 check("the panel is on screen while it flips", () => {
   if (!desktop.meta.hasViewTL) return "SKIPPED — no scroll-timeline support";
   const vh = desktop.meta.clientHeight;
