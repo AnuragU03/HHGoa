@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "npx serve .",
-    "test": "node test/render-harness.mjs"
+    "test": "node test/render-harness.mjs",
+    "probe": "node test/scroll-probe.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^0.27.0"
