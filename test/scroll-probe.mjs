@@ -145,6 +145,79 @@ const COLLECTOR = `(async function(){
   return out;
 })()`;
 
+/* ---------- the interaction collector ----------
+   Sections B, D and E are event-driven, not scroll-driven, so they get
+   their own pass. The one that matters most is the strobe check: the card
+   beat must fire on a photo and stay silent on a keystroke, and render()
+   runs on every keystroke. */
+const INTERACT = `(async function(){
+  const f = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const out = {};
+
+  const hold  = document.querySelector(".canvas-hold");
+  const nameI = document.querySelector("#roster [data-name]");
+  const file  = document.querySelector("#roster [data-drop] input[type=file]");
+  const sheet = document.querySelector("#sheet");
+
+  /* --- B: ambient is declared, and #heroCta is deliberately left alone --- */
+  out.heroDotsAnim = getComputedStyle(document.querySelector("#hero"), "::before").animationName;
+  out.badgeAnim    = getComputedStyle(document.querySelector(".h-mark .badge")).animationName;
+  out.ctaAnim      = getComputedStyle(document.querySelector("#heroCta")).animationName;
+
+  /* --- D: a keystroke must not fire the beat --- */
+  hold.classList.remove("sheen");
+  const baseAnims = hold.getAnimations().length;
+  nameI.value = "Probe";
+  nameI.dispatchEvent(new Event("input", { bubbles:true }));
+  await f(); await f(); await wait(150);
+  out.sheenAfterKeystroke = hold.classList.contains("sheen");
+  out.animsAfterKeystroke = hold.getAnimations().length;
+  out.baseAnims = baseAnims;
+
+  /* --- D: loading a photo must fire it --- */
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const cx = c.getContext("2d");
+  cx.fillStyle = "#cc3344"; cx.fillRect(0, 0, 64, 64);
+  const blob = await new Promise(r => c.toBlob(r, "image/png"));
+  const dt = new DataTransfer();
+  dt.items.add(new File([blob], "probe.png", { type:"image/png" }));
+  file.files = dt.files;
+  file.dispatchEvent(new Event("change", { bubbles:true }));
+
+  let peak = 0;
+  for (let i = 0; i < 160; i++) {
+    peak = Math.max(peak, hold.getAnimations().length);
+    if (hold.classList.contains("sheen") && peak > baseAnims) break;
+    await wait(25);
+  }
+  out.sheenAfterPhoto = hold.classList.contains("sheen");
+  out.peakAnims = peak;
+  out.sheenAnim = getComputedStyle(hold, "::after").animationName;
+
+  /* --- E: open, focus, exit --- */
+  document.querySelector("#heroCta").focus();
+  openSheet([{ label:"One" }, { label:"Two", warn:true }], "<ol><li>x</li></ol>", "Probe");
+  out.focusOnOpen = document.activeElement && document.activeElement.id === "sheetDone";
+  await f();
+  out.cardAnim   = getComputedStyle(document.querySelector(".sheet-card")).animationName;
+  out.chipDelays = [...document.querySelectorAll("#sheetChips .chip")]
+    .map(el => getComputedStyle(el).animationDelay);
+
+  closeSheet();
+  out.closingClass  = sheet.classList.contains("closing");
+  out.focusReturned = document.activeElement && document.activeElement.id === "heroCta";
+  // Tab must not be yanked back into a modal the user already dismissed
+  document.dispatchEvent(new KeyboardEvent("keydown", { key:"Tab", bubbles:true }));
+  out.focusStolenWhileClosing = document.activeElement && document.activeElement.id === "sheetDone";
+  await wait(300);
+  out.sheetOpenAfterClose = sheet.hasAttribute("open");
+  out.closingAfterClose   = sheet.classList.contains("closing");
+
+  return out;
+})()`;
+
 /* ---------- static server ---------- */
 function serve(dir) {
   const TYPES = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript" };
@@ -202,7 +275,7 @@ async function evaluate(cdp, expression) {
 }
 
 /* ---------- runner ---------- */
-async function probe(url, { width, height, reduced }) {
+async function probe(url, { width, height, reduced, script }) {
   const profile = mkdtempSync(join(tmpdir(), "scrollprobe-"));
   const args = [
     "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
@@ -244,7 +317,7 @@ async function probe(url, { width, height, reduced }) {
     }
     if (!ok) throw new Error("page never finished parsing");
 
-    const data = await evaluate(cdp, COLLECTOR);
+    const data = await evaluate(cdp, script || COLLECTOR);
     cdp.close();
     return data;
   } finally {
@@ -278,6 +351,7 @@ const URL_ = `http://127.0.0.1:${port}/index.html`;
 const desktop = await probe(URL_, { width: 1280, height: 860, reduced: false });
 const mobile  = await probe(URL_, { width: 390,  height: 844, reduced: false });
 const reduced = await probe(URL_, { width: 1280, height: 860, reduced: true });
+const acts    = await probe(URL_, { width: 1280, height: 860, reduced: false, script: INTERACT });
 
 server.close();
 
@@ -416,6 +490,65 @@ check("hero starts flush with the top of the document", () => {
   assert(Math.abs(desktop.samples.top.heroTop) <= 1,
     `hero is not at the top at scroll 0 — ${g("top")}`);
   return [g("top"), g("vh50"), g("vh100")].join(" | ");
+});
+
+/* --- B. ambient --- */
+check("ambient drift and badge sway run alongside the entrance", () => {
+  assert(acts.heroDotsAnim.includes("hDrift"),
+    `#hero::before animation-name is "${acts.heroDotsAnim}" — the drift is missing or replaced the entrance`);
+  assert(acts.heroDotsAnim.includes("hDots"),
+    `#hero::before lost its entrance: "${acts.heroDotsAnim}"`);
+  assert(acts.badgeAnim.includes("hSway") && acts.badgeAnim.includes("hBadge"),
+    `.badge animation-name is "${acts.badgeAnim}" — entrance and sway must stack, not replace`);
+  return `${acts.heroDotsAnim} · ${acts.badgeAnim}`;
+});
+
+check("#heroCta has no idle pulse", () => {
+  assert(acts.ctaAnim === "none",
+    `#heroCta is animating "${acts.ctaAnim}" — it competes with the badge and reads as a nag`);
+  return "none";
+});
+
+/* --- D. card beat --- */
+// The whole point of the beat is that it marks a rare event. render() runs
+// on every keystroke, so wiring the beat there would strobe the canvas.
+check("typing does not fire the card beat", () => {
+  assert(acts.sheenAfterKeystroke === false, "a keystroke added .sheen — the beat is wired to render()");
+  assert(acts.animsAfterKeystroke <= acts.baseAnims,
+    `a keystroke started ${acts.animsAfterKeystroke - acts.baseAnims} animation(s) on .canvas-hold`);
+  return "silent on input";
+});
+
+check("loading a photo fires the card beat once", () => {
+  assert(acts.sheenAfterPhoto, ".sheen never appeared — the sheen sweep did not run");
+  assert(acts.peakAnims > acts.baseAnims,
+    `.canvas-hold peaked at ${acts.peakAnims} animations vs ${acts.baseAnims} at rest — the scale pop did not run`);
+  assert(acts.sheenAnim.includes("cardSheen"),
+    `::after animation-name is "${acts.sheenAnim}"`);
+  return `sheen + pop (${acts.baseAnims} -> ${acts.peakAnims} animations)`;
+});
+
+/* --- E. share modal --- */
+check("modal focus lands on Got it immediately, not behind the animation", () => {
+  assert(acts.focusOnOpen, "focus is not on #sheetDone right after openSheet()");
+  assert(acts.cardAnim.includes("cardIn"), `.sheet-card animation-name is "${acts.cardAnim}"`);
+  return "focused synchronously, card animating";
+});
+
+check("chips stagger by 60ms", () => {
+  assert(acts.chipDelays.join(",") === "0s,0.06s",
+    `chip animation-delays are ${JSON.stringify(acts.chipDelays)}`);
+  return acts.chipDelays.join(" -> ");
+});
+
+check("closing animates out, returns focus, and releases the tab trap", () => {
+  assert(acts.closingClass, "no .closing class — the exit animation was skipped");
+  assert(acts.focusReturned, "focus did not return to the opener");
+  assert(!acts.focusStolenWhileClosing,
+    "Tab was yanked back into the modal during its exit — the trap still thinks it is open");
+  assert(!acts.sheetOpenAfterClose, "#sheet still has the open attribute after the exit");
+  assert(!acts.closingAfterClose, ".closing was left behind, so the next open starts mid-exit");
+  return "fades out, unmounts, focus restored";
 });
 
 /* ---------- report ---------- */

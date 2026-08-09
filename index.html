@@ -192,7 +192,9 @@
   }
   /* halftone field — two radial-gradient tiles, no image asset needed */
   #hero::before{
-    content:"";position:absolute;inset:0;
+    /* -10px, not 0: § B drifts this layer 8px diagonally, and at inset:0
+       that would drag a bald strip in at one edge. #hero clips it. */
+    content:"";position:absolute;inset:-10px;
     background-image:radial-gradient(#FFD400 1.4px, transparent 1.5px);
     background-size:15px 15px;
     -webkit-mask-image:radial-gradient(120% 78% at 50% 26%, #000 12%, transparent 68%);
@@ -307,14 +309,41 @@
   @keyframes hFeat { from{opacity:0;transform:scale(.9)} }
   @keyframes hFoot { from{transform:translateY(100%)} }
 
-  #hero::before{ animation:hDots calc(var(--dur-hero)*var(--k)) var(--ease-out) backwards }
+  /* ---------- B. ambient — two layers, nothing else ----------
+     translate3d, never background-position: moving the position repaints
+     the whole halftone layer every frame instead of shifting a composited
+     one. 8px over 40s is slow enough to read as depth rather than motion.
+     The badge sway keeps its resting -3.5deg at both ends so the entrance
+     hands over to it without a jump.
+
+     Deliberately no idle pulse on #heroCta — it competes with the badge
+     and reads as a nag. */
+  @keyframes hDrift{
+    from{ transform:translate3d(-8px,-8px,0) }
+    to  { transform:translate3d(8px,8px,0) }
+  }
+  @keyframes hSway{
+    0%,100%{ transform:rotate(-3.5deg) }
+    35%    { transform:rotate(-2deg) }
+    70%    { transform:rotate(-5deg) }
+  }
+
+  /* The ambient drift (§ B) is the second animation in this list, not a
+     separate rule: a later `animation` shorthand on the same selector would
+     replace the entrance instead of stacking with it. It starts as the
+     entrance ends, so the two never own `transform` at the same time. */
+  #hero::before{ animation:
+      hDots calc(var(--dur-hero)*var(--k)) var(--ease-out) backwards,
+      hDrift 40s linear calc(var(--dur-hero)*var(--k)) infinite alternate }
   .h-nav       { animation:hNav  calc(420ms*var(--k)) var(--ease-out) calc(80ms*var(--k)) backwards }
   .h-mark .wd  { display:inline-block }
   .h-mark .ltr { display:inline-block;
                  animation:hLtr calc(460ms*var(--k)) var(--ease-out)
                            calc((160ms + var(--i,0)*var(--stg))*var(--k)) backwards }
-  .h-mark .badge{ animation:hBadge calc(420ms*var(--k)) var(--ease-snap)
-                            calc((160ms + var(--i,0)*var(--stg))*var(--k)) backwards }
+  .h-mark .badge{ animation:
+      hBadge calc(420ms*var(--k)) var(--ease-snap)
+             calc((160ms + var(--i,0)*var(--stg))*var(--k)) backwards,
+      hSway 6s var(--ease-inout) calc(1000ms*var(--k)) infinite }
   .h-bar       { animation:hBar  calc(var(--dur-slow)*var(--k)) var(--ease-out) calc(560ms*var(--k)) backwards }
   .h-sub       { animation:hSub  calc(420ms*var(--k)) var(--ease-out) calc(640ms*var(--k)) backwards }
   .h-feats li  { animation:hFeat calc(300ms*var(--k)) var(--ease-snap)
@@ -442,6 +471,44 @@
 
    }
   }
+
+  /* ---------- D. card generated ----------
+     The sheen is a pseudo-element so it composites over the canvas without
+     touching it. Its resting state is off-frame at -120%, which is also
+     where it lands when the animation ends with no fill — so a reduced-
+     motion `animation:none` leaves nothing visible rather than a bar parked
+     across the pass. The scale half of this beat is driven from JS; see
+     cardBeat(). */
+  .canvas-hold{ position:relative }
+  .canvas-hold::after{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+    background:linear-gradient(105deg,
+      transparent 38%, rgba(255,212,0,.28) 50%, transparent 62%);
+    transform:translateX(-120%);
+  }
+  @keyframes cardSheen{ from{transform:translateX(-120%)} to{transform:translateX(120%)} }
+  .canvas-hold.sheen::after{ animation:cardSheen 620ms linear }
+
+  /* ---------- E. share modal ----------
+     Only the card is transformed; .sheet itself animates opacity alone, so
+     it stays a clean position:fixed containing block. */
+  @keyframes sheetIn { from{opacity:0} }
+  @keyframes sheetOut{ to  {opacity:0} }
+  @keyframes cardIn  { from{opacity:0;transform:scale(.94) translateY(12px)} }
+  @keyframes cardOut { to  {opacity:0;transform:scale(.96) translateY(8px)} }
+  @keyframes chipIn  { from{opacity:0;transform:scale(.85)} }
+
+  .sheet[open]            { animation:sheetIn 180ms var(--ease-out) }
+  .sheet[open] .sheet-card{ animation:cardIn var(--dur-base) var(--ease-snap) }
+  .sheet[open] .chip      { animation:chipIn 200ms var(--ease-snap)
+                                      calc(var(--i,0)*60ms) backwards }
+  /* Exit holds its end state until closeSheet() drops the open attribute.
+     pointer-events:none so a click during the fade cannot reach the
+     backdrop and re-trigger a close. */
+  .sheet.closing            { pointer-events:none;
+                              animation:sheetOut 140ms var(--ease-inout) forwards }
+  .sheet.closing .sheet-card{ animation:cardOut 140ms var(--ease-inout) forwards }
+  .sheet.closing .chip      { animation:none }
 
   @media(max-width:560px){
     /* 12 individually animated layers is where a low-end Android janks —
@@ -1877,6 +1944,9 @@ function buildRoster(){
         const ph = $("[data-ph]", el); if(ph) ph.style.display = "none";
         toast("Photo loaded");
         render();
+        // render() does its work in a rAF it queued first, so this callback
+        // runs in the same frame, after the new canvas is on screen.
+        requestAnimationFrame(cardBeat);
       }catch(err){
         toast(err.message || "Couldn't read that image");
       }finally{
@@ -1926,6 +1996,33 @@ function toast(msg){
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2600);
 }
 function say(msg){ $("#live").textContent = msg; }
+
+/* ---------- D. the card-generated beat ----------
+   The strongest moment in the tool is the instant a photo becomes a pass,
+   so it gets the only celebratory motion in the app. Fired from ingest()
+   only — never from render(), which runs on every keystroke and would
+   strobe. */
+function cardBeat(){
+  if(REDUCED) return;
+  const hold = $(".canvas-hold");
+  if(!hold) return;
+
+  // WAAPI rather than a class, because .canvas-hold already carries the
+  // scroll-linked canvasArrive animation and a second `animation` shorthand
+  // would replace it rather than stack. Reading --ease-snap keeps the easing
+  // in one place instead of duplicating the curve here.
+  const snap = getComputedStyle(document.documentElement)
+    .getPropertyValue("--ease-snap").trim() || "ease-out";
+  hold.animate([{ transform:"scale(.985)" }, { transform:"scale(1)" }],
+               { duration:320, easing:snap });
+
+  // The sheen lives on ::after, which WAAPI cannot address portably, so it
+  // stays a class. Removing and forcing a reflow restarts it on a second
+  // photo — without that the animation only ever plays once.
+  hold.classList.remove("sheen");
+  void hold.offsetWidth;
+  hold.classList.add("sheen");
+}
 
 /* ---------- hero ----------
    The tool is hidden rather than on a separate route, so entering it costs
@@ -1989,27 +2086,49 @@ if(location.hash === "#create") $("#app").scrollIntoView({ block:"start" });
 const TICK  = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
 const ALERT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="16.5" x2="12" y2="16.6"/></svg>`;
 
-let sheetReturn = null;
+let sheetReturn = null, sheetCloseTimer = null;
+
+/* `open` alone is not the answer during the exit animation: the attribute
+   is still there while the sheet fades out, and treating that as open traps
+   Tab in a modal the user has already dismissed. */
+function sheetIsOpen(){
+  const s = $("#sheet");
+  return s.hasAttribute("open") && !s.classList.contains("closing");
+}
+
 function openSheet(chips, stepsHtml, title){
+  const sheet = $("#sheet");
+  // Reopening mid-exit would otherwise be closed again by the pending timer.
+  clearTimeout(sheetCloseTimer);
+  sheet.classList.remove("closing");
   $("#sheetChips").innerHTML = chips
-    .map(c => `<span class="chip${c.warn ? " warn" : ""}">${c.warn ? ALERT : TICK}${c.label}</span>`)
+    .map((c, i) => `<span class="chip${c.warn ? " warn" : ""}" style="--i:${i}">${c.warn ? ALERT : TICK}${c.label}</span>`)
     .join("");
   $("#sheetTitle").textContent = title;
   $("#sheetSteps").innerHTML = stepsHtml;
   sheetReturn = document.activeElement;
-  $("#sheet").setAttribute("open", "");
+  sheet.setAttribute("open", "");
   $("#sheetDone").focus();
 }
 function closeSheet(){
-  $("#sheet").removeAttribute("open");
+  const sheet = $("#sheet");
+  if(!sheet.hasAttribute("open")) return;
+  // Focus returns immediately, never behind the fade — a screen reader user
+  // gets nothing at all until focus lands.
   if(sheetReturn && sheetReturn.focus) sheetReturn.focus();
+  if(REDUCED){ sheet.removeAttribute("open"); return; }
+  sheet.classList.add("closing");
+  sheetCloseTimer = setTimeout(() => {
+    sheet.classList.remove("closing");
+    sheet.removeAttribute("open");
+  }, 140);
 }
 $("#sheetDone").addEventListener("click", closeSheet);
 $("#sheet").addEventListener("click", e => { if(e.target.id === "sheet") closeSheet(); });
 document.addEventListener("keydown", e => {
-  if(e.key === "Escape" && $("#sheet").hasAttribute("open")) closeSheet();
+  if(e.key === "Escape" && sheetIsOpen()) closeSheet();
   // trivial focus trap: only one control inside, so keep Tab on it
-  if(e.key === "Tab" && $("#sheet").hasAttribute("open")){ e.preventDefault(); $("#sheetDone").focus(); }
+  if(e.key === "Tab" && sheetIsOpen()){ e.preventDefault(); $("#sheetDone").focus(); }
 });
 
 /* =====================================================================

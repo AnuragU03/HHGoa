@@ -128,6 +128,13 @@ Keep this nearly free. Two layers maximum.
 
 Do **not** add an idle pulse to `#heroCta` — it competes with the badge and reads as a nag.
 
+**Shipped 2026-08-09** as `hDrift` and `hSway`. Both are the *second* entry in
+an existing `animation` list, not new rules — a later `animation` shorthand on
+the same selector replaces the entrance instead of stacking with it. Each is
+delayed until the entrance ends, so the two never own `transform` at once.
+`#hero::before` moved from `inset: 0` to `inset: -10px`: drifting 8px at
+`inset: 0` drags a bald strip in at one edge. `#hero` clips the overflow.
+
 ### C. Hero → form — scroll-linked
 
 **Superseded the click swap on 2026-08-09.** Full spec:
@@ -187,6 +194,25 @@ The strongest beat isn't the hero, it's the instant a photo becomes a pass. Fire
 
 Do this on the wrapper. Nothing here may touch the canvas element or its contents.
 
+**Shipped 2026-08-09** as `cardBeat()`, called from `ingest()` only — never
+from `render()`, which runs on every keystroke and would strobe the canvas.
+Two mechanisms, each for a reason:
+
+- The **scale** is WAAPI. `.canvas-hold` already carries the scroll-linked
+  `canvasArrive` animation, and a second CSS `animation` shorthand would
+  replace it rather than stack. The easing is read from `--ease-snap` so the
+  curve is not duplicated.
+- The **sheen** is a class on `.canvas-hold`, driving `::after` — WAAPI cannot
+  address pseudo-elements portably. Its resting state is off-frame at `-120%`,
+  which is also where it lands when the animation ends unfilled, so a
+  reduced-motion `animation: none` leaves nothing rather than a bar parked
+  across the pass. The class is removed and re-added through a forced reflow,
+  or the sweep only ever plays for the first photo.
+
+The optional stamp beat was **not** built — one celebratory motion is enough
+on the moment, and a second overlay pulse on the same element competes with
+the sheen.
+
 ### E. Share modal
 
 | Element | Trigger | Animation | Duration | Easing |
@@ -197,6 +223,23 @@ Do this on the wrapper. Nothing here may touch the canvas element or its content
 | `.sheet` | close | reverse, no stagger | 140ms | `--ease-inout` |
 
 Focus moves to `#sheetDone` on open — **don't delay it behind the animation**, screen reader users get nothing until focus lands.
+
+**Shipped 2026-08-09.** Only `.sheet-card` is transformed; `.sheet` itself
+animates opacity alone so it stays a clean `position: fixed` containing block.
+
+The exit needs the element to outlive the close, so `closeSheet()` adds a
+`.closing` class, then drops the `open` attribute on a 140ms timer. Three
+consequences worth knowing:
+
+- Focus returns to the opener **synchronously**, never behind the fade.
+- `open` alone stops being the test for "is the modal up". `sheetIsOpen()`
+  excludes `.closing`, or Tab gets trapped in a modal the user has already
+  dismissed and yanked off the control they just landed on.
+- `openSheet()` clears the pending timer and the class, or reopening during
+  the fade gets closed again by the previous close.
+
+`.closing` also sets `pointer-events: none`, so a click during the exit cannot
+reach the backdrop and re-trigger a close.
 
 ---
 
@@ -251,8 +294,12 @@ CDN must be `cdnjs.cloudflare.com` or `cdn.jsdelivr.net`, loaded `defer`, and th
 
 ```bash
 npm test       # render harness — must stay 22/22 (animation JS below the RENDER LOOP marker)
-npm run probe  # scroll-state probe — must stay 16/16
+npm run probe  # scroll + interaction probe — must stay 23/23
 ```
+
+The probe runs four Chrome passes: scroll state at 1280 and 390, a
+reduced-motion pass, and an interaction pass that drives a real photo upload
+and a real modal open/close for §§ B, D and E.
 
 `npm run probe` drives headless Chrome over the DevTools protocol. It does
 **not** use `--dump-dom` with `--virtual-time-budget`: virtual time
@@ -266,13 +313,17 @@ Then by hand:
 
 - [ ] Click Create at ~200ms into the intro — no broken state, transition abandons cleanly
 - [ ] Reload with reduced motion on — everything renders in final position, nothing moves
-- [ ] Upload a photo — the card-generated beat fires once, not on every keystroke
-- [ ] Type in the name field — the beat does **not** re-fire on each re-render
-- [ ] Post to X — modal animates, focus lands on Got it, Escape closes
 - [ ] Lighthouse: LCP not regressed vs `git stash` baseline
 - [ ] 4× CPU throttle: entrance holds 60fps
-- [ ] 390px viewport: entrance ≤ 700ms, no horizontal scroll
-- [ ] `#preview` has no transform or filter applied at any point
+- [ ] 390px viewport: entrance ≤ 700ms
+
+Now covered by `npm run probe`, no longer hand-checks:
+
+- ~~Upload a photo — the beat fires once, not on every keystroke~~
+- ~~Type in the name field — the beat does not re-fire~~
+- ~~Modal animates, focus lands on Got it~~
+- ~~`#preview` has no transform or filter at any point~~
+- ~~No horizontal scroll at 1280 or 390~~
 
 Scroll transition (§ C), the parts the probe cannot reach:
 
