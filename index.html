@@ -323,6 +323,62 @@
   .h-feats li:nth-child(4){--i:3} .h-feats li:nth-child(5){--i:4}
   .h-foot      { animation:hFoot calc(420ms*var(--k)) var(--ease-out) calc(900ms*var(--k)) backwards }
 
+  /* ---------- C. hero -> form, scroll-linked ----------
+     Range is `cover 0% -> contain 0%` on #app: from the panel's top edge at
+     the bottom of the viewport, to its top edge at the top of the viewport.
+     That is exactly one viewport of scroll, and — critically — it is the
+     stretch where #app is actually on screen. Ranging over a sticky stage
+     instead put the whole flip below the fold and bought a blank viewport
+     of scrolling for it. `entry 0% -> 100%` is also wrong here: entry ends
+     at the subject's BOTTOM edge, so on a panel taller than the viewport it
+     would smear the flip across the entire form.
+
+     The block is guarded twice. Any layout change belongs inside it too, or
+     a reduced-motion browser inherits scroll it can never use. */
+  @media (prefers-reduced-motion: no-preference){
+   @supports (animation-timeline: view()){
+
+    #app{ view-timeline:--panel block }
+    /* A named view timeline is visible only to the subject's descendants.
+       .h-body sits in #hero, a SIBLING of #app, so without this it cannot
+       see --panel at all — the panel would flip and the hero would not. */
+    body{ timeline-scope:--panel }
+
+    /* Perspective is the transform FUNCTION, never the ancestor property —
+       the property makes its element a containing block for position:fixed,
+       which would capture .sheet and .toast. */
+    @keyframes panelRise{
+      from{ transform:perspective(1200px) rotateX(-72deg) }
+      to  { transform:perspective(1200px) rotateX(0deg) }
+    }
+    /* opacity holds until 55% so the type stays readable through most of
+       the push, then leaves before the panel lands */
+    @keyframes heroPush{
+      from{ transform:scale(1);   opacity:1 }
+      55% { opacity:1 }
+      to  { transform:scale(1.6); opacity:0 }
+    }
+
+    #app, .h-body{
+      animation-timeline:--panel;
+      animation-range:cover 0% contain 0%;
+      /* linear is mandatory: an ease curve on a scrubbed timeline decouples
+         motion from the finger — push 10%, move 2%, reads as lag */
+      animation-timing-function:linear;
+      animation-fill-mode:both;
+    }
+    /* Hinged at the TOP edge, not the bottom. #app is ~1900px tall, so
+       hinging at the bottom throws its top edge toward the camera — past the
+       1200px projection plane, magnifying it to ~10000px wide and opening a
+       horizontal scrollbar. Hinged at the top the body recedes instead
+       (negative z, scale < 1), which gives the same wide-at-top trapezoid
+       the reference shows and cannot overflow. */
+    #app    { animation-name:panelRise; transform-origin:50% 0 }
+    .h-body { animation-name:heroPush }
+
+   }
+  }
+
   @media(max-width:560px){
     /* 12 individually animated layers is where a low-end Android janks —
        animate the two Latin words and the badge as three blocks instead */
@@ -401,7 +457,6 @@
 <body>
 
 <!-- ===================== HERO ===================== -->
-<div class="hero-stage">
 <section id="hero">
   <nav class="h-nav">
     <div class="h-studio">Goa Entry Visa<small>Unofficial · Open Trials</small></div>
@@ -438,7 +493,6 @@
     Fan-made for HH Goa 2026 Open Trials · Task&nbsp;#1 · <b>#FrameInGoa</b>
   </div>
 </section>
-</div><!-- /.hero-stage -->
 
 <!-- ===================== APP ===================== -->
 <div id="app">
