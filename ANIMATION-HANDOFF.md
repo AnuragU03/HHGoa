@@ -227,6 +227,22 @@ Things that already went wrong here:
   fires throughout a scroll, which would repaint a full-bleed canvas on
   every scroll frame for a magnifier nobody can aim.
 
+- **The pass is a drawn plate, not a screened render.** Screening the real
+  1080×1350 canvas does not work: at the pitch the dot cap allows it is about
+  60 dots across, and a card built from small type collapses into a grey
+  slab. Raising the resolution enough to hold the type is exactly what the
+  cap exists to prevent. The `pass` plate draws the silhouette instead —
+  photo well, ruled name block, perforation, barcode and QR stub.
+- **Subjects can carry their own `dwell`.** The pass holds 7200ms against a
+  part's 3600ms; it is the product and the catalogue is scenery, and an even
+  rotation gave the thing being sold one seventh of the hero.
+- **Disc subjects are nudged down by `offsetY`.** The top of the disc sits
+  behind the info bar, so a centred subject is half-hidden.
+
+`htScreen` still accepts `{ image }` and puts it through the photograph path
+(auto-levels, then ink limit). Nothing in the rotation uses it — the only
+photograph to hand is the pass, and that is drawn for the reason above.
+
 Canvas colours are literal hex — CSS custom properties do not reach a 2D
 context. Re-plate by hand if a token moves.
 

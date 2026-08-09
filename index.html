@@ -2359,6 +2359,46 @@ const HT_PLATES = {
     ctx.globalCompositeOperation = "source-over";
   },
 
+  /* The entry document, as an elevation rather than a screened render.
+     Screening the real 1080x1350 pass does not work: at the pitch the dot
+     cap allows it is about 60 dots across, and a card built from small type
+     collapses into a grey slab. Raising the resolution enough to hold the
+     type is exactly what the cap exists to prevent.
+
+     Drawn, it screens cleanly and still says "pass" — DESIGN.md calls the
+     perforation and stub the system's one distinctive silhouette. */
+  pass(ctx, w, h, p){
+    // sized off the height: the pass is portrait, so height is what runs out
+    const ch = h * (0.52 + 0.16 * p), cw = ch / 1.25;
+    const x0 = (w - cw) / 2, y0 = (h - ch) / 2, r = cw * 0.05;
+    ctx.fillStyle = "#000";
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(x0, y0, cw, ch, r);
+    else ctx.rect(x0, y0, cw, ch);
+    ctx.fill();
+
+    ctx.globalCompositeOperation = "destination-out";
+    const pw = cw * 0.32;                                   // 1:1 photo well
+    ctx.fillRect(x0 + cw * 0.09, y0 + ch * 0.11, pw, pw);
+    for(let i = 0; i < 4; i++){                             // ruled name block
+      ctx.fillRect(x0 + cw * 0.48, y0 + ch * 0.13 + i * ch * 0.056, cw * 0.40, ch * 0.024);
+    }
+    const py = y0 + ch * 0.63;                              // perforation
+    for(let x = x0 + cw * 0.04; x < x0 + cw * 0.96; x += cw * 0.07){
+      ctx.fillRect(x, py, cw * 0.036, cw * 0.016);
+    }
+    for(let i = 0; i < 13; i++){                            // barcode in the stub
+      ctx.fillRect(x0 + cw * 0.10 + i * cw * 0.048, y0 + ch * 0.72, cw * 0.020, ch * 0.11);
+    }
+    ctx.fillRect(x0 + cw * 0.66, y0 + ch * 0.72, cw * 0.24, cw * 0.24);   // QR well
+    // side notches at the tear line
+    ctx.beginPath();
+    ctx.arc(x0,      py + cw * 0.008, cw * 0.05, 0, Math.PI * 2);
+    ctx.arc(x0 + cw, py + cw * 0.008, cw * 0.05, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+  },
+
   /* The hero's own ground. Not an object — a soft field whose coverage
      falls off the way the CSS mask it replaces did: dense high and centre,
      paper at the edges, with a second rise along the bottom where the lime
@@ -2493,7 +2533,7 @@ function htFromImage(ctx, src, w, h){
    Changing subject re-screens; it never cross-fades. */
 function htScreen(canvas, opts){
   const o = Object.assign({
-    cell: 5, sigma: 132, paper: null,
+    cell: 5, sigma: 132, paper: null, offsetY: 0,
     black: HT_BLACK, spot: HT_SPOT,
   }, opts || {});
   const ctx = canvas.getContext("2d");
@@ -2536,6 +2576,10 @@ function htScreen(canvas, opts){
     sctx.setTransform(1, 0, 0, 1, 0, 0);
     sctx.clearRect(0, 0, src.width, src.height);
     const z = sub.zoom || 1;
+    // The disc's top sits behind the info bar, so its subject is nudged down
+    // into the part of the circle anyone can actually see. The ground has no
+    // such problem and passes 0.
+    if(o.offsetY) sctx.translate(0, src.height * o.offsetY);
     if(z !== 1){
       sctx.translate(src.width / 2, src.height / 2);
       sctx.scale(z, z);
@@ -2686,7 +2730,7 @@ function htScreen(canvas, opts){
    takes the photograph path (auto-levels + ink limit) rather than the drawn
    plate path. */
 const HT_SUBJECTS = [
-  { pass:true,             zoom:1.00, drawer:"00", category:"ENTRY DOCUMENTS",     designation:"Builder pass, 1080x1350", standard:"#FrameInGoa" },
+  { plate:"pass",      param:0.60, dwell:7200, zoom:1.00, drawer:"00", category:"ENTRY DOCUMENTS",     designation:"Builder pass, 1080x1350", standard:"#FrameInGoa" },
   { plate:"screw",     param:0.62, zoom:1.00, drawer:"01", category:"FASTENERS",           designation:"Socket head cap M8x60",   standard:"ISO 4762" },
   { plate:"bearing",   param:0.55, zoom:1.02, drawer:"02", category:"ROTATING ELEMENTS",   designation:"Deep groove 608-2RS",     standard:"8 MM BORE" },
   { plate:"rotor",     param:0.48, zoom:1.00, drawer:"02", category:"ROTATING ELEMENTS",   designation:"Stepper rotor, 12 pole",  standard:"1.8 DEG STEP" },
@@ -2694,7 +2738,11 @@ const HT_SUBJECTS = [
   { plate:"dip8",      param:0.52, zoom:1.00, drawer:"03", category:"ELECTRONIC COMPONENTS", designation:"DIP-8 through-hole",    standard:"2.54 MM PITCH" },
   { plate:"propeller", param:0.58, zoom:1.00, drawer:"05", category:"AERO",                designation:"Tri-blade 5x4.5",         standard:"5 IN DIA" },
 ];
+/* The pass holds twice as long as a part. It is the product; the catalogue
+   is scenery, and an even rotation gave the thing being sold one seventh of
+   the hero. */
 const HT_DWELL = 3600;
+const htDwell = (s) => s.dwell || HT_DWELL;
 
 let htHero = null, htIndex = 0, htTimer = 0;
 
@@ -2733,7 +2781,7 @@ function heroSubject(){
   canvas.className = "h-plate";
   disc.replaceChildren(canvas);
 
-  htHero = htScreen(canvas, { cell:5, sigma:132 });
+  htHero = htScreen(canvas, { cell:5, sigma:132, offsetY:0.12 });
   if(!htHero.measure()) return;
 
   buildScale();
@@ -2749,15 +2797,12 @@ function heroSubject(){
   }
 }
 
+/* htScreen also accepts { image } and puts it through the photograph path —
+   auto-levels then ink limit. Nothing in the rotation uses it today: the
+   only photograph to hand is the rendered pass, and that is drawn instead
+   for the reason given on the `pass` plate. */
 function htSubjectFor(s){
-  if(!s.pass){
-    return { plate:s.plate, param:s.param, zoom:s.zoom };
-  }
-  const card = renderPass({
-    name:"Anjali Prabhu", stack:"ts · rust · solidity", img:null, busy:false,
-    github:"", x:"", linkedin:"", location:"",
-  }, 1);
-  return { image:card, zoom:s.zoom };
+  return { plate:s.plate, param:s.param, zoom:s.zoom };
 }
 
 function htShow(i, instant){
@@ -2784,7 +2829,8 @@ function htShow(i, instant){
 
 function htSchedule(){
   clearTimeout(htTimer);
-  htTimer = setTimeout(() => { htShow(htIndex + 1); htSchedule(); }, HT_DWELL);
+  htTimer = setTimeout(() => { htShow(htIndex + 1); htSchedule(); },
+                       htDwell(HT_SUBJECTS[htIndex]));
 }
 
 function buildScale(){
