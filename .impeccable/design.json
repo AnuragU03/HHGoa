@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-09T00:00:00Z",
+  "title": "Design System: Goa Entry Visa",
+  "extensions": {
+    "colorMeta": {
+      "visa-stamp-yellow": {
+        "role": "primary",
+        "displayName": "Visa Stamp Yellow",
+        "canonical": "oklch(87.4% 0.181 95.8)",
+        "tonalRamp": ["oklch(15% 0.04 95.8)", "oklch(26% 0.07 95.8)", "oklch(38% 0.10 95.8)", "oklch(50% 0.13 95.8)", "oklch(62% 0.15 95.8)", "oklch(74% 0.17 95.8)", "oklch(87.4% 0.181 95.8)", "oklch(95% 0.09 95.8)"]
+      },
+      "cancellation-magenta": {
+        "role": "secondary",
+        "displayName": "Cancellation Magenta",
+        "canonical": "oklch(58.9% 0.216 5.4)",
+        "tonalRamp": ["oklch(15% 0.06 5.4)", "oklch(25% 0.10 5.4)", "oklch(35% 0.14 5.4)", "oklch(46% 0.18 5.4)", "oklch(58.9% 0.216 5.4)", "oklch(70% 0.17 5.4)", "oklch(83% 0.11 5.4)", "oklch(95% 0.04 5.4)"]
+      },
+      "customs-lime": {
+        "role": "secondary",
+        "displayName": "Customs Lime",
+        "canonical": "oklch(74.1% 0.163 124.6)",
+        "tonalRamp": ["oklch(15% 0.05 124.6)", "oklch(26% 0.08 124.6)", "oklch(37% 0.10 124.6)", "oklch(48% 0.13 124.6)", "oklch(60% 0.15 124.6)", "oklch(74.1% 0.163 124.6)", "oklch(86% 0.12 124.6)", "oklch(95% 0.06 124.6)"]
+      },
+      "bottle-green": {
+        "role": "neutral",
+        "displayName": "Bottle Green",
+        "canonical": "oklch(41.6% 0.098 158.9)",
+        "tonalRamp": ["oklch(14% 0.035 158.9)", "oklch(21% 0.052 158.9)", "oklch(28% 0.068 158.9)", "oklch(34% 0.083 158.9)", "oklch(41.6% 0.098 158.9)", "oklch(56% 0.11 158.9)", "oklch(72% 0.09 158.9)", "oklch(92% 0.04 158.9)"]
+      },
+      "transit-orange": {
+        "role": "tertiary",
+        "displayName": "Transit Orange",
+        "canonical": "oklch(60.5% 0.196 39.5)",
+        "tonalRamp": ["oklch(15% 0.05 39.5)", "oklch(26% 0.09 39.5)", "oklch(37% 0.13 39.5)", "oklch(48% 0.17 39.5)", "oklch(60.5% 0.196 39.5)", "oklch(72% 0.16 39.5)", "oklch(85% 0.10 39.5)", "oklch(95% 0.04 39.5)"]
+      },
+      "document-cream": {
+        "role": "neutral",
+        "displayName": "Document Cream",
+        "canonical": "oklch(96.6% 0.024 95.3)",
+        "tonalRamp": ["oklch(20% 0.012 95.3)", "oklch(32% 0.016 95.3)", "oklch(45% 0.019 95.3)", "oklch(57% 0.021 95.3)", "oklch(69% 0.023 95.3)", "oklch(81% 0.024 95.3)", "oklch(90% 0.024 95.3)", "oklch(96.6% 0.024 95.3)"]
+      },
+      "terminal-ink": { "role": "neutral", "displayName": "Terminal Ink", "canonical": "oklch(14.5% 0.008 285)" },
+      "panel-ink": { "role": "neutral", "displayName": "Panel Ink", "canonical": "oklch(19.6% 0.012 285)" },
+      "divider": { "role": "neutral", "displayName": "Divider", "canonical": "oklch(28.1% 0.012 285)" },
+      "control-edge": { "role": "neutral", "displayName": "Control Edge", "canonical": "oklch(48.9% 0.024 285)" },
+      "body-text": { "role": "neutral", "displayName": "Body Text", "canonical": "oklch(92.1% 0.014 85)" },
+      "label-dim": { "role": "neutral", "displayName": "Label Dim", "canonical": "oklch(61.4% 0.008 75)" },
+      "label-dimmest": { "role": "neutral", "displayName": "Label Dimmest", "canonical": "oklch(55.6% 0.008 75)" },
+      "entry-ink": { "role": "neutral", "displayName": "Entry Ink", "canonical": "oklch(25.6% 0.062 158)" },
+      "passport-paper": { "role": "neutral", "displayName": "Passport Paper", "canonical": "oklch(94.1% 0.021 88)" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The HACKER गोवा HOUSE lockup. Exactly one instance. This is the LCP element." },
+      "headline": { "displayName": "Headline", "purpose": "In-app h1 only." },
+      "title": { "displayName": "Title", "purpose": "Modal headings." },
+      "body": { "displayName": "Body", "purpose": "Copy and all text inputs. 16px on inputs stops iOS Safari zooming on focus." },
+      "label": { "displayName": "Label", "purpose": "Panel labels and section headers. Uppercase, tracked, mono." },
+      "data": { "displayName": "Data", "purpose": "Serials, dimensions, render timings, MRZ. Anything that measures or identifies." },
+      "devanagari": { "displayName": "Devanagari", "purpose": "The गोवा badge only. Functional dependency — Space Grotesk has no Devanagari glyphs." }
+    },
+    "shadows": [
+      { "name": "stamp-offset", "value": "4px 4px 0 #E8286B", "purpose": "Hero CTA at rest. Hard, un-blurred, coloured. 6px 6px on hover, 1px 1px on press." },
+      { "name": "focus-ring", "value": "0 0 0 3px rgba(255,212,0,.22)", "purpose": "Inputs and drop targets, alongside a solid border shift to Visa Stamp Yellow." },
+      { "name": "text-emboss", "value": "0 5px 0 rgba(6,40,24,.34)", "purpose": "Hard offset under the display lockup. No blur — this is print registration, not lighting." },
+      { "name": "overlay-lift", "value": "0 26px 70px rgba(0,0,0,.5)", "purpose": "Share modal card. One of only two soft shadows in the system." },
+      { "name": "toast-lift", "value": "0 12px 40px rgba(0,0,0,.6)", "purpose": "Toast. The other soft shadow." },
+      { "name": "accent-glow", "value": "0 0 14px #FFD400", "purpose": "The brand dot in the app header. The single decorative glow." }
+    ],
+    "motion": [
+      { "name": "dur-fast", "value": "140ms", "purpose": "Hovers, chips, immediate feedback." },
+      { "name": "dur-base", "value": "260ms", "purpose": "Modal and panel entrances." },
+      { "name": "dur-slow", "value": "520ms", "purpose": "Bar wipe, section transitions." },
+      { "name": "dur-hero", "value": "900ms", "purpose": "Halftone settle on the hero entrance." },
+      { "name": "ease-out", "value": "cubic-bezier(.22,1,.36,1)", "purpose": "Default entrance. Confident arrival, no overshoot." },
+      { "name": "ease-snap", "value": "cubic-bezier(.2,.9,.3,1.25)", "purpose": "Badge pop and modal. The only curve permitted to overshoot." },
+      { "name": "ease-inout", "value": "cubic-bezier(.65,0,.35,1)", "purpose": "Section crossfades." },
+      { "name": "scrub-linear", "value": "linear", "purpose": "Mandatory for any scroll-driven animation. An ease curve on a scrubbed timeline decouples motion from the user's finger and reads as lag." }
+    ],
+    "breakpoints": [
+      { "name": "grid-split", "value": "900px" },
+      { "name": "mobile", "value": "560px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Hero CTA",
+      "kind": "button",
+      "refersTo": "button-cta",
+      "description": "The single yellow-filled control in the system. Stamp-square, hard magenta offset, presses toward its shadow.",
+      "html": "<button class=\"ds-cta\">Create</button>",
+      "css": ".ds-cta { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:13px 30px; border:none; border-radius:4px; background:#FFD400; color:#0A3B25; font-family:'JetBrains Mono',monospace; font-weight:700; font-size:14px; letter-spacing:.18em; text-transform:uppercase; cursor:pointer; box-shadow:4px 4px 0 #E8286B; transition:transform .12s, box-shadow .12s } .ds-cta:hover { transform:translate(-2px,-2px); box-shadow:6px 6px 0 #E8286B } .ds-cta:active { transform:translate(2px,2px); box-shadow:1px 1px 0 #E8286B } .ds-cta:focus-visible { outline:3px solid #FFD400; outline-offset:3px }"
+    },
+    {
+      "name": "Primary Action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Transit Orange gradient. One per panel, maximum — its rarity is what makes it findable in a dark panel.",
+      "html": "<button class=\"ds-btn-primary\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"7 10 12 15 17 10\"/><line x1=\"12\" y1=\"15\" x2=\"12\" y2=\"3\"/></svg>Download PNG</button>",
+      "css": ".ds-btn-primary { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:13px 14px; border:1px solid transparent; border-radius:10px; background:linear-gradient(180deg,#FF7A45,#E8541F); color:#170B04; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13.5px; cursor:pointer; transition:.16s } .ds-btn-primary svg { width:15px; height:15px; flex:none } .ds-btn-primary:hover { filter:brightness(1.07) } .ds-btn-primary:focus-visible { outline:2px solid #FFD400; outline-offset:2px }"
+    },
+    {
+      "name": "Secondary Action",
+      "kind": "button",
+      "refersTo": "button-act",
+      "description": "Near-black on a divider-toned border. Everything that is not the one primary action.",
+      "html": "<button class=\"ds-btn-act\">Share</button>",
+      "css": ".ds-btn-act { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:13px 14px; border:1px solid #26262F; border-radius:10px; background:#12121A; color:#EDE7DC; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13.5px; cursor:pointer; transition:.16s } .ds-btn-act:hover { border-color:#41414F; background:#171721 } .ds-btn-act:focus-visible { outline:2px solid #FFD400; outline-offset:2px }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input-text",
+      "description": "16px is load-bearing, not a taste call — anything smaller makes iOS Safari zoom the viewport on focus.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"ts · rust · solidity\" />",
+      "css": ".ds-input { width:100%; min-height:44px; padding:11px; border:1px solid #5E5E6C; border-radius:8px; background:#0E0E15; color:#EDE7DC; font-family:'Space Grotesk',sans-serif; font-size:16px; transition:.16s } .ds-input::placeholder { color:#7E7A73 } .ds-input:focus { outline:none; border-color:#FFD400; background:#12100F; box-shadow:0 0 0 3px rgba(255,212,0,.22) }"
+    },
+    {
+      "name": "Segmented Tab",
+      "kind": "nav",
+      "refersTo": "button-primary",
+      "description": "Segmented control rather than a nav bar. Selection is carried by the Transit Orange gradient and aria-pressed.",
+      "html": "<div class=\"ds-tabs\" role=\"group\"><button aria-pressed=\"true\">Builder Pass</button><button aria-pressed=\"false\">PFP Frame</button><button aria-pressed=\"false\">Crew Frame</button></div>",
+      "css": ".ds-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; padding:5px; border:1px solid #5E5E6C; border-radius:11px; background:#0A0A10 } .ds-tabs button { display:flex; align-items:center; justify-content:center; min-height:44px; padding:10px 6px; border:none; border-radius:8px; background:none; color:#8E8B84; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12.5px; cursor:pointer; transition:.16s } .ds-tabs button:hover { color:#EDE7DC } .ds-tabs button[aria-pressed=\"true\"] { background:linear-gradient(180deg,#FF7A45,#E8541F); color:#160B04 } .ds-tabs button:focus-visible { outline:3px solid #FFD400; outline-offset:2px }"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Full pill, 1.5px Entry Ink border. The warn variant is the only place an amber warning colour appears.",
+      "html": "<span class=\"ds-chip\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"20 6 9 17 4 12\"/></svg>Image copied</span><span class=\"ds-chip ds-chip-warn\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><line x1=\"12\" y1=\"8\" x2=\"12\" y2=\"13\"/></svg>Attach manually</span>",
+      "css": ".ds-chip { display:inline-flex; align-items:center; gap:7px; padding:7px 13px; border:1.5px solid #0A3B25; border-radius:99px; background:#E4F2E2; color:#0A3B25; font-family:'JetBrains Mono',monospace; font-weight:700; font-size:11px; letter-spacing:.04em } .ds-chip svg { width:13px; height:13px; flex:none } .ds-chip-warn { background:#FFE9C7; border-color:#8A5A00; color:#6B4400 }"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Vertical near-black gradient one step lighter than the page, bounded by a hairline divider. No shadow — depth is tonal.",
+      "html": "<div class=\"ds-panel\"><p class=\"ds-lbl\">Output format</p><p class=\"ds-note\">1080 × 1350 — the full entry visa.</p></div>",
+      "css": ".ds-panel { padding:18px; border:1px solid #26262F; border-radius:14px; background:linear-gradient(180deg,#101018,#0C0C12) } .ds-lbl { margin:0 0 9px; font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:#8E8B84 } .ds-note { margin:0; font-family:'Space Grotesk',sans-serif; font-size:11.5px; line-height:1.55; color:#8E8B84 }"
+    },
+    {
+      "name": "Photo Drop Well",
+      "kind": "custom",
+      "refersTo": "input-text",
+      "description": "Hard-cropped 1:1 well. Dashed until filled, flush cover-fit when filled, with a sweeping gradient while a photo decodes.",
+      "html": "<label class=\"ds-drop\"><span>TAP<br/>PHOTO</span></label>",
+      "css": ".ds-drop { position:relative; display:flex; align-items:center; justify-content:center; aspect-ratio:1; width:88px; border:1.5px dashed #3A3A46; border-radius:9px; background:#0E0E15; overflow:hidden; cursor:pointer; transition:.16s } .ds-drop span { font-family:'JetBrains Mono',monospace; font-size:11px; line-height:1.35; text-align:center; color:#8E8B84 } .ds-drop:hover { border-color:#FFD400 } .ds-drop:focus-within { border-color:#FFD400; box-shadow:0 0 0 3px rgba(255,212,0,.22) }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Immigration Desk",
+    "overview": "This system takes the apparatus of border control — the machine-readable zone, the port of entry, the serial number, the rubber stamp, the barcode — and repurposes it as a celebration. The joke and the craft are the same object: the pass is funny because it is meticulous. Every bureaucratic artifact on the card is real work. The MRZ follows the ICAO line format. The QR actually decodes to a live URL, verified by decoding the rendered pixels back in the test harness. The serial is deterministic from a name. Nothing here is a texture standing in for a document.\n\nThe interface around that artifact is a dark terminal, and the artifact itself is the only bright thing in the room. Panels are near-black gradients separated by hairline dividers; type is small, tracked and monospaced wherever it labels rather than speaks. The one hero surface inverts this — a bottle-green field under a halftone dot wash, carrying a wordmark large enough to be the largest paint on the page. That inversion is the whole emotional arc of the product: you arrive at a poster and descend into an instrument.\n\nThe design refuses two adjacent clichés. It is not a beach poster — there is no sunset gradient, no palm silhouette, no travel-brochure warmth. And it is not a generic dark SaaS dashboard — the accent is a stamp yellow, not an indigo, and controls are pressed rather than lit. Where those two worlds would reach for softness, this one reaches for print: hard offsets, flat bands, no blur on anything that a finger can touch.",
+    "keyCharacteristics": [
+      "Bureaucratic artifacts rendered with real fidelity, never faked as texture",
+      "Dark instrument surrounding a bright document",
+      "Print materials: halftone fields, hard un-blurred offsets, flat colour bands",
+      "Monospace for anything that labels, measures, or identifies",
+      "Two scripts, deliberately — Latin and Devanagari, never blended"
+    ],
+    "rules": [
+      { "name": "The Band Rule", "body": "Bright colour lives in solid bands, never in the gradient. The hero gradient stays green the entire way down. An earlier revision faded it toward lime, which put body copy on a mid-tone and dropped it to 3.7:1 — so the bright colour moved into the flat footer band, where dark text sits on it at 6.2:1.", "section": "colors" },
+      { "name": "The Two-Boundary Rule", "body": "divider (#26262F) is decorative and control-edge (#5E5E6C) is functional. Never use the decorative value on something a user can operate; it fails WCAG 1.4.11 and the failure is invisible on a good monitor.", "section": "colors" },
+      { "name": "The Theme-Indirection Rule", "body": "No renderer ever names a literal colour. Every canvas fill reads from the active theme object, so both Goa Green and Entry Visa drive identical geometry.", "section": "colors" },
+      { "name": "The Two-Script Rule", "body": "गोवा is set in Noto Sans Devanagari and is never split into per-character elements, never letter-spaced, and never transformed per glyph. Space Grotesk carries no Devanagari glyphs, and splitting the string detaches the ो matra from its base.", "section": "typography" },
+      { "name": "The Mono-Labels Rule", "body": "If text labels, measures, or identifies, it is JetBrains Mono, uppercase, tracked. If text speaks to a person, it is Space Grotesk, sentence case, untracked. There is no third category.", "section": "typography" },
+      { "name": "The No-Blur Rule", "body": "Anything a finger can touch casts a hard offset or nothing at all. Blur is reserved for surfaces that have left the page — the modal and the toast.", "section": "elevation" },
+      { "name": "The Press-Don't-Light Rule", "body": "Active states displace the element. The CTA translates 2px toward its shadow and the shadow shrinks to match. Nothing dims or glows to acknowledge a press.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do route every canvas fill through the active theme object so both themes stay in lockstep.",
+      "Do keep --tap: 44px as a floor on every interactive element, including summary rows and file-drop labels.",
+      "Do set text inputs at 16px so iOS Safari does not zoom the viewport on focus.",
+      "Do put bright colour in a solid band where dark text can sit on it, never in a gradient behind body copy.",
+      "Do preload Noto Sans Devanagari with the literal string गोवा as a unicode hint, and gate the first canvas render on document.fonts.ready.",
+      "Do use control-edge (#5E5E6C) for anything operable and divider (#26262F) only for decoration."
+    ],
+    "donts": [
+      "Don't split, letter-space, or per-glyph transform गोवा. It is one indivisible unit in one specific font.",
+      "Don't animate or filter #preview. It holds rasterised output; scaling or blurring it misrepresents what the user will download. Animate .canvas-hold instead.",
+      "Don't add anything to the canvas render path that could disturb the QR.",
+      "Don't put a soft blurred shadow on an interactive control. Hard offset or nothing.",
+      "Don't fade the hero gradient toward lime. It has been tried; body copy drops to 3.7:1.",
+      "Don't introduce a second accent hue. Visa Stamp Yellow carries attention alone; magenta and lime are surfaces, not accents.",
+      "Don't let a start state live in a base rule when an animation owns it. Start states belong in from keyframes with animation-fill-mode: backwards."
+    ]
+  }
+}
