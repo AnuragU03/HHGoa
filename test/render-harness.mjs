@@ -91,43 +91,34 @@ function save(cv, file) { writeFileSync(join(OUT, file), cv.toBuffer("image/png"
 
 const M = (name, stack, img, extra = {}) => ({ ...mod.blankMember(), name, stack, img, ...extra });
 
-/* 1 — every mode renders at the right size, in BOTH themes */
-check("Builder Pass renders at 1080x1350 in both themes", () => {
-  for (const [key, file] of [["goa", "01-pass-goa.png"], ["visa", "01-pass-visa.png"]]) {
-    mod.setTheme(key);
-    const cv = mod.renderPass(M("Kedar J", "ts · rust · solidity", PHOTOS.square), 1);
-    if (cv.width !== 1080 || cv.height !== 1350) throw new Error(`${key}: got ${cv.width}x${cv.height}`);
-    save(cv, file);
-  }
+/* 1 — every mode renders at the right size */
+check("Builder Pass renders at 1080x1350", () => {
   mod.setTheme("goa");
-  return "goa + visa, 1080x1350";
+  const cv = mod.renderPass(M("Kedar J", "ts · rust · solidity", PHOTOS.square), 1);
+  if (cv.width !== 1080 || cv.height !== 1350) throw new Error(`got ${cv.width}x${cv.height}`);
+  save(cv, "01-pass-goa.png");
+  return "goa, 1080x1350";
 });
 
-check("PFP renders at 1080x1080 in both themes", () => {
-  for (const [key, file] of [["goa", "02-pfp-goa.png"], ["visa", "02-pfp-visa.png"]]) {
-    mod.setTheme(key);
-    const cv = mod.renderPFP(M("Kedar J", "ts · rust", PHOTOS.portrait), 1);
-    if (cv.width !== 1080 || cv.height !== 1080) throw new Error(`${key}: got ${cv.width}x${cv.height}`);
-    save(cv, file);
-  }
+check("PFP renders at 1080x1080", () => {
   mod.setTheme("goa");
-  return "goa + visa, 1080x1080";
+  const cv = mod.renderPFP(M("Kedar J", "ts · rust", PHOTOS.portrait), 1);
+  if (cv.width !== 1080 || cv.height !== 1080) throw new Error(`got ${cv.width}x${cv.height}`);
+  save(cv, "02-pfp-goa.png");
+  return "goa, 1080x1080";
 });
 
-check("Crew frame renders at 1600x900 with 3 members, both themes", () => {
+check("Crew frame renders at 1600x900 with 3 members", () => {
   const crew = () => [
     M("Kedar J", "ts · rust", PHOTOS.square),
     M("Ananya R", "python · ml", PHOTOS.portrait),
     M("Vikram S", "go · k8s", PHOTOS.landscape),
   ];
-  for (const [key, file] of [["goa", "03-crew-3-goa.png"], ["visa", "03-crew-3-visa.png"]]) {
-    mod.setTheme(key);
-    const cv = mod.renderTeam(crew(), 1);
-    if (cv.width !== 1600 || cv.height !== 900) throw new Error(`${key}: got ${cv.width}x${cv.height}`);
-    save(cv, file);
-  }
   mod.setTheme("goa");
-  return "goa + visa, 1600x900";
+  const cv = mod.renderTeam(crew(), 1);
+  if (cv.width !== 1600 || cv.height !== 900) throw new Error(`got ${cv.width}x${cv.height}`);
+  save(cv, "03-crew-3-goa.png");
+  return "goa, 1600x900";
 });
 
 /* 1b — contact rows appear only when filled, and never overflow */

@@ -23,7 +23,7 @@ Three output formats, one shared roster — switching modes never loses your dat
 | **PFP Frame** | 1080 × 1080 | Photo stays the hero, wrapped in HH Goa branding. Drop-in profile picture. |
 | **Crew Frame** | 1600 × 900 | Up to three passes fanned into one X-native frame. |
 
-Two themes: **Goa Green** (house palette, HACKER गोवा HOUSE lockup) and **Entry Visa** (passport treatment). Both drive the same geometry — no renderer names a literal colour.
+Single theme: **Goa Green** (house palette, HACKER गोवा HOUSE lockup). All canvas fills read from the central theme configuration.
 
 Contact rows (GitHub, X, LinkedIn, location) are optional and render only when filled, so an empty card never shows a blank slot.
 

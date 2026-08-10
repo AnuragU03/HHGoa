@@ -46,7 +46,7 @@ Distribution is the point of the artifact: the pass exists to be posted, so the 
 - **One file, no build step.** `index.html` carries markup, styles and logic. Dev dependencies exist only for the test harness (`@napi-rs/canvas`, `jsqr`); `@vercel/blob` serves the share-page half.
 - **Canvas 2D compositing** with cover-fit that preserves aspect ratio for every input shape, and a 0.36 vertical focus bias so faces survive a portrait crop.
 - **Text never overflows** — long names and contact values shrink to fit rather than clipping.
-- **Two themes** (Goa Green, Entry Visa) drive identical geometry; no renderer names a literal colour.
+- **Single theme** (Goa Green) drives identical geometry; no renderer names a literal colour.
 - **First render is gated on `document.fonts.ready`.** `fillText` before the webfont resolves silently rasterises a fallback and never repaints.
 - **Verification is a headless render harness**, not a browser test suite: `node test/render-harness.mjs` extracts the render half of `index.html` between `const HASHTAG` and the `5. RENDER LOOP` marker and runs it under `@napi-rs/canvas` with only `document.createElement` stubbed. **Any code added to that region that touches `querySelector`, `window` or `matchMedia` breaks all 22 checks.** UI and motion code belongs below the marker.
 

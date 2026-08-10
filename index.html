@@ -807,12 +807,6 @@
           <button type="button" aria-pressed="false" data-mode="team">Crew Frame</button>
         </div>
         <p class="note" id="modeNote"></p>
-
-        <p class="lbl" id="lbl-theme" style="margin-top:16px">Theme</p>
-        <div class="tabs" role="group" aria-labelledby="lbl-theme" style="grid-template-columns:repeat(2,1fr)">
-          <button type="button" aria-pressed="true"  data-theme="goa">Goa Green</button>
-          <button type="button" aria-pressed="false" data-theme="visa">Entry Visa</button>
-        </div>
       </div>
 
       <div class="panel">
@@ -908,14 +902,12 @@ const PFP    = 1080;
 const TEAM_W = 1600, TEAM_H = 900;
 const DPR_EXPORT = 2;                 // export at 2x for retina + X recompression
 
-/* Two themes off one set of semantic tokens, so the renderers never name a
-   literal colour. "goa" is the house palette pulled from the featured
-   submissions on hhgoa.com; "visa" is the original passport treatment. */
+/* Goa Green is the sole theme for the generator. */
 const THEMES = {
   goa: {
     label:   "Goa Green",
     bg:      "#0B5D3B",   // bottle green
-    bgAlt:   "#08graph",  // replaced below
+    bgAlt:   "#083F29",
     well:    "#094C31",
     band:    "#073C26",
     bandTxt: "#FFD400",
@@ -928,26 +920,10 @@ const THEMES = {
     wash:    ["rgba(255,212,0,.16)", "rgba(255,61,127,.10)"],
     onDark:  true,
   },
-  visa: {
-    label:   "Entry Visa",
-    bg:      "#F4EDE0",
-    bgAlt:   "#E7DCC9",
-    well:    "#E7DCC9",
-    band:    "#16161C",
-    bandTxt: "#F4EDE0",
-    text:    "#16161C",
-    body:    "#3E3B36",
-    dimRGB:  "62,59,54",
-    accent:  "#E8541F",
-    accent2: "#F59E28",
-    stamp:   "#C42B1C",
-    wash:    ["rgba(245,158,40,.30)", "rgba(232,84,31,.07)"],
-    onDark:  false,
-  },
 };
 THEMES.goa.bgAlt = "#083F29";
 
-let C = THEMES.goa;                       // active theme — house palette by default
+let C = THEMES.goa;                       // active theme — Goa Green
 const dim = (a) => `rgba(${C.dimRGB},${a})`;
 
 /* The shareability mechanic lives here — people screenshot a card because
@@ -1460,6 +1436,89 @@ function displayStack(m){ return (m.stack.trim() || "YOUR STACK").toUpperCase();
 /* The HACKER गोवा HOUSE lockup — the identity token that actually reads
    as "HH Goa" at a glance. Devanagari sits in a magenta badge between
    the two words, matching the event's own wordmark. */
+/* A palm, drawn as a curved trunk and a fan of fronds. `dir` mirrors it so a
+   pair leaning away from each other reads as two trees rather than a stamp
+   used twice. */
+function palm(ctx, x, baseY, size, dir){
+  const H = size * 1.9;
+  ctx.save();
+  ctx.translate(x, baseY);
+  ctx.scale(dir, 1);
+
+  ctx.beginPath();                                    // trunk, leaning outward
+  ctx.moveTo(-size * 0.045, 0);
+  ctx.quadraticCurveTo(-size * 0.16, -H * 0.55, -size * 0.30, -H);
+  ctx.lineTo(-size * 0.20, -H);
+  ctx.quadraticCurveTo(-size * 0.06, -H * 0.55, size * 0.045, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  for(let i = 0; i < 6; i++){                         // fronds
+    const a = -Math.PI * 0.92 + i * Math.PI * 0.30;
+    const len = size * (0.62 + 0.20 * Math.sin(i * 1.7));
+    ctx.save();
+    ctx.translate(-size * 0.25, -H);
+    ctx.rotate(a);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(len * 0.55, -size * 0.20, len, size * 0.02);
+    ctx.quadraticCurveTo(len * 0.55, size * 0.10, 0, size * 0.055);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/* The beach the event actually sits on, painted into the card as GROUND, not
+   as an illustration: a sun rising with rays, its reflection breaking on the
+   water, and coconut palms in the corners. Everything is drawn through the
+   active theme (see the Theme-Indirection Rule) and at a fraction of full
+   ink, so it reads as printed stock rather than a picture competing with the
+   pass for attention. The pass is still the subject. */
+function goaScene(ctx, x, y, w, h){
+  const cx = x + w * 0.5, R = w * 0.145, cy = y + h * 0.615;
+  const horizon = cy + R * 0.52;
+
+  ctx.save();
+  ctx.fillStyle = C.accent;
+
+  for(let i = 0; i < 18; i++){                       // rays, upper half only
+    const a = -Math.PI + i * Math.PI / 17;
+    const inner = R * 1.16, len = R * (0.12 + 0.22 * Math.abs(Math.sin(a)));
+    ctx.globalAlpha = 0.10;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(a + Math.PI / 2);
+    ctx.fillRect(-Math.max(1, R * 0.022) / 2, -inner - len, Math.max(1, R * 0.022), len);
+    ctx.restore();
+  }
+
+  ctx.globalAlpha = 0.13;                            // the sun itself
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, Math.PI, 0);                    // a rising sun is a half
+  ctx.closePath();
+  ctx.fill();
+
+  for(let i = 0; i < 6; i++){                        // reflection, breaking up
+    const t = i / 5;
+    const bw = R * (0.86 - t * 0.42) * (1 - 0.22 * Math.sin(t * 9));
+    ctx.globalAlpha = 0.11 * (1 - t * 0.62);
+    ctx.fillRect(cx - bw, horizon + R * (0.12 + t * 0.62), bw * 2, Math.max(1.5, R * 0.05));
+  }
+
+  ctx.globalAlpha = 0.09;                            // sea line
+  ctx.fillRect(x, horizon, w, Math.max(1.5, R * 0.02));
+
+  ctx.globalAlpha = 0.11;                            // coconut palms — eased off the barcode area
+  palm(ctx, x + w * 0.03, y + h * 1.02, h * 0.095, 1);
+  palm(ctx, x + w * 0.97, y + h * 1.02, h * 0.14,  -1);
+  palm(ctx, x + w * 0.11, y + h * 1.07, h * 0.06,   1);
+  palm(ctx, x + w * 0.83, y + h * 1.06, h * 0.09,  -1);
+
+  ctx.restore();
+}
+
 function wordmark(ctx, cx, y, size, colour, badge){
   const gap = size*0.30;
   ctx.font = `700 ${size}px 'Space Grotesk', sans-serif`;
@@ -1554,6 +1613,7 @@ function renderPass(m, scale = 1){
   wash.addColorStop(.55, C.wash[1]);
   wash.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = wash; ctx.fillRect(cardX, cardY, cardW, cardH);
+  goaScene(ctx, cardX, cardY, cardW, cardH);
 
   /* -- header band ------------------------------------------------ */
   const bandH = 112;
@@ -1742,6 +1802,8 @@ function renderPass(m, scale = 1){
 
   // barcode, seeded from the serial so it's stable per person
   const bcX = cardX+40, bcY = sy+14, bcH = 46;
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(bcX - 4, bcY - 4, leftW + 8, bcH + 8);
   let seed = hash(serial(m.name)), bx = bcX;
   ctx.fillStyle = C.text;
   while(bx < bcX + leftW - 3){
@@ -1782,8 +1844,12 @@ function renderPFP(m, scale = 1){
 
   if(m.img){
     drawCover(ctx, m.img, 0, 0, S, S, 0.34);
+    ctx.save();
+    goaScene(ctx, 0, 0, S, S);
+    ctx.restore();
   }else{
     ctx.fillStyle = C.bg; ctx.fillRect(0,0,S,S);
+    goaScene(ctx, 0, 0, S, S);
   }
 
   // scrim — what keeps text legible over a bright beach selfie
@@ -1916,6 +1982,7 @@ function renderTeam(members, scale = 1){
     bg.addColorStop(.72,"#D9541F"); bg.addColorStop(1,"#F59E28");
   }
   ctx.fillStyle = bg; ctx.fillRect(0,0,TEAM_W,TEAM_H);
+  goaScene(ctx, 0, 0, TEAM_W, TEAM_H);
 
   ctx.save();
   const halo = ctx.createRadialGradient(TEAM_W*0.5, TEAM_H*0.94, 40, TEAM_W*0.5, TEAM_H*0.94, 480);
@@ -2137,14 +2204,12 @@ function setMode(mode){
 }
 $$(".tabs button[data-mode]").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
 
-function setTheme(name){
-  state.theme = name;
-  C = THEMES[name];
-  $$(".tabs button[data-theme]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.theme === name)));
+function setTheme(name = "goa"){
+  state.theme = "goa";
+  C = THEMES.goa;
   document.documentElement.style.setProperty("--sun", C.accent);
   render();
 }
-$$(".tabs button[data-theme]").forEach(b => b.addEventListener("click", () => setTheme(b.dataset.theme)));
 
 /* ---------- toast ---------- */
 let toastT;
@@ -2238,40 +2303,6 @@ function htDraw(ctx, lat, cov, pitch, colour, k, shadowOnly){
    subject, the entry document, plus the ground it sits on. A rotating
    catalogue of mechanical parts lived here briefly and was wrong — it made
    the hero about the drawing technique instead of about the pass. */
-/* A palm, drawn as a curved trunk and a fan of fronds. `dir` mirrors it so a
-   pair leaning away from each other reads as two trees rather than a stamp
-   used twice. */
-function palm(ctx, x, baseY, size, dir){
-  const H = size * 1.9;
-  ctx.save();
-  ctx.translate(x, baseY);
-  ctx.scale(dir, 1);
-
-  ctx.beginPath();                                    // trunk, leaning outward
-  ctx.moveTo(-size * 0.045, 0);
-  ctx.quadraticCurveTo(-size * 0.16, -H * 0.55, -size * 0.30, -H);
-  ctx.lineTo(-size * 0.20, -H);
-  ctx.quadraticCurveTo(-size * 0.06, -H * 0.55, size * 0.045, 0);
-  ctx.closePath();
-  ctx.fill();
-
-  for(let i = 0; i < 6; i++){                         // fronds
-    const a = -Math.PI * 0.92 + i * Math.PI * 0.30;
-    const len = size * (0.62 + 0.20 * Math.sin(i * 1.7));
-    ctx.save();
-    ctx.translate(-size * 0.25, -H);
-    ctx.rotate(a);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(len * 0.55, -size * 0.20, len, size * 0.02);
-    ctx.quadraticCurveTo(len * 0.55, size * 0.10, 0, size * 0.055);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-  ctx.restore();
-}
-
 const HT_PLATES = {
   /* The entry document, as an elevation rather than a screened render.
      Screening the real 1080x1350 pass does not work: at the pitch the dot
