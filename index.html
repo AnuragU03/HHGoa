@@ -26,14 +26,25 @@
 
 <style>
   :root{
-    --ink:#0B0B0F; --ink-2:#14141B;
-    --line:#26262F;          /* decorative dividers */
-    --edge:#5E5E6C;          /* control boundaries — 3:1 per WCAG 1.4.11 */
+    /* The app used to be a near-black terminal bolted onto a green hero —
+       two products in one page. It is the same world now: the ground is a
+       deeper green than the hero's darkest stop, so the panel still reads as
+       a separate plane when it hinges up, and the primary action is the
+       hero's yellow rather than an orange that appeared nowhere else. */
+    --ink:#03190F; --ink-2:#08301E;
+    --panel-0:#0A3A25; --panel-1:#07301F;   /* panel gradient */
+    --well:#052014;                          /* inputs, tabs track, member card */
+    --line:#14392A;          /* decorative dividers */
+    --edge:#63A183;          /* control boundaries — 3:1 per WCAG 1.4.11 */
     --paper:#F4EDE0; --paper-2:#E7DCC9;
     --sun:#FFD400; --sun-2:#E63946; --deep:#1B2A41;
     --txt:#EDE7DC;
-    --dim:#8E8B84;           /* 5.6:1 on panel */
-    --dim-2:#7E7A73;         /* 4.5:1 — smallest we go */
+    /* Tinted from the surface, not grey. Grey secondary text on a coloured
+       ground reads as dirt and, once the panel went green, dropped --dim to
+       3.8:1 and --dim-2 to 3.0:1. Measured on the panel's lighter stop:
+       --dim 5.6:1, --dim-2 4.7:1. */
+    --dim:#9db1a7;           /* 5.6:1 on panel */
+    --dim-2:#8ea298;         /* 4.7:1 — smallest we go */
     --tap:44px;              /* WCAG 2.5.5 minimum target */
     --r:14px;
 
@@ -75,7 +86,7 @@
 
   /* ---------- stage ---------- */
   .stage{
-    background:linear-gradient(180deg,#101018,#0C0C12);
+    background:linear-gradient(180deg,var(--panel-0),var(--panel-1));
     border:1px solid var(--line);border-radius:var(--r);padding:16px;
     position:sticky;top:16px;
   }
@@ -83,11 +94,11 @@
   .canvas-hold{
     display:flex;align-items:center;justify-content:center;
     background:
-      linear-gradient(45deg,#0e0e14 25%,transparent 25%) -8px 0/16px 16px,
-      linear-gradient(-45deg,#0e0e14 25%,transparent 25%) -8px 0/16px 16px,
-      linear-gradient(45deg,transparent 75%,#0e0e14 75%) 0 0/16px 16px,
-      linear-gradient(-45deg,transparent 75%,#0e0e14 75%) 0 0/16px 16px,
-      #0a0a10;
+      linear-gradient(45deg,#063020 25%,transparent 25%) -8px 0/16px 16px,
+      linear-gradient(-45deg,#063020 25%,transparent 25%) -8px 0/16px 16px,
+      linear-gradient(45deg,transparent 75%,#063020 75%) 0 0/16px 16px,
+      linear-gradient(-45deg,transparent 75%,#063020 75%) 0 0/16px 16px,
+      #032315;
     border-radius:10px;overflow:hidden;min-height:220px;
   }
   #preview{max-width:100%;height:auto;display:block}
@@ -95,22 +106,22 @@
   .meta{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--dim);letter-spacing:.05em}
 
   /* ---------- panel ---------- */
-  .panel{background:linear-gradient(180deg,#101018,#0C0C12);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+  .panel{background:linear-gradient(180deg,var(--panel-0),var(--panel-1));border:1px solid var(--line);border-radius:var(--r);padding:18px}
   .panel + .panel{margin-top:16px}
   .lbl{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin:0 0 9px}
 
-  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#0A0A10;border:1px solid var(--edge);border-radius:11px;padding:5px}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--well);border:1px solid var(--edge);border-radius:11px;padding:5px}
   .tabs button{
     all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;
     text-align:center;padding:10px 6px;min-height:var(--tap);border-radius:8px;cursor:pointer;
     font-size:12.5px;font-weight:700;color:var(--dim);transition:.16s;letter-spacing:.01em;
   }
   .tabs button:hover{color:var(--txt)}
-  .tabs button[aria-pressed="true"]{background:linear-gradient(180deg,#FF7A45,#E8541F);color:#160B04}
+  .tabs button[aria-pressed="true"]{background:var(--sun);color:var(--ink-goa)}
   .tabs button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 
   .roster{display:flex;flex-direction:column;gap:12px}
-  .member{border:1px solid var(--line);border-radius:12px;padding:12px;background:#0A0A10;transition:.16s}
+  .member{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--well);transition:.16s}
   .member[hidden]{display:none}
   .member.drag{border-color:var(--sun);background:#140D08}
   .m-head{display:flex;align-items:center;gap:9px;margin-bottom:11px}
@@ -120,7 +131,7 @@
 
   .drop{
     position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;cursor:pointer;
-    border:1.5px dashed #3A3A46;background:#0E0E15;
+    border:1.5px dashed #3E7A5D;background:var(--well);
     display:flex;align-items:center;justify-content:center;transition:.16s;
   }
   .drop:hover{border-color:var(--sun)}
@@ -137,7 +148,7 @@
 
   .fields{display:flex;flex-direction:column;gap:8px;min-width:0}
   input[type=text]{
-    width:100%;background:#0E0E15;border:1px solid var(--edge);border-radius:8px;
+    width:100%;background:var(--well);border:1px solid var(--edge);border-radius:8px;
     padding:11px;min-height:var(--tap);color:var(--txt);font:inherit;
     font-size:16px;transition:.16s;   /* 16px stops iOS Safari zooming on focus */
   }
@@ -163,11 +174,11 @@
   button.act{
     all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;
     padding:13px 14px;border-radius:10px;cursor:pointer;font-weight:700;font-size:13.5px;
-    border:1px solid var(--line);background:#12121A;color:var(--txt);transition:.16s;text-align:center;
+    border:1px solid var(--line);background:#0B3A25;color:var(--txt);transition:.16s;text-align:center;
   }
   button.act:hover{border-color:#41414F;background:#171721}
   button.act:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
-  button.act.primary{background:linear-gradient(180deg,#FF7A45,#E8541F);color:#170B04;border-color:transparent}
+  button.act.primary{background:var(--sun);color:var(--ink-goa);border-color:transparent}
   button.act.primary:hover{filter:brightness(1.07)}
   button.act[disabled]{opacity:.4;pointer-events:none}
   button.act svg{width:15px;height:15px;flex:none}
@@ -176,7 +187,7 @@
   .note b{color:var(--sun);font-weight:700}
   .toast{
     position:fixed;left:50%;bottom:26px;transform:translate(-50%,120%);
-    background:#12121A;border:1px solid var(--line);color:var(--txt);
+    background:#0B3A25;border:1px solid var(--line);color:var(--txt);
     padding:11px 17px;border-radius:10px;font-size:13px;z-index:99;
     transition:transform .28s cubic-bezier(.2,.9,.3,1.2);box-shadow:0 12px 40px rgba(0,0,0,.6);
     max-width:min(92vw,420px);text-align:center;

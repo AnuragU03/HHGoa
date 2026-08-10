@@ -10,13 +10,13 @@ colors:
   deep-green: "#042416"
   document-cream: "#FDF6E3"
   entry-ink: "#08331F"
-  terminal-ink: "#0B0B0F"
-  panel-ink: "#14141B"
-  divider: "#26262F"
-  control-edge: "#5E5E6C"
+  terminal-ink: "#03190F"
+  panel-ink: "#08301E"
+  divider: "#14392A"
+  control-edge: "#63A183"
   body-text: "#EDE7DC"
-  label-dim: "#8E8B84"
-  label-dimmest: "#7E7A73"
+  label-dim: "#9DB1A7"
+  label-dimmest: "#8EA298"
   passport-paper: "#F4EDE0"
   passport-paper-shade: "#E7DCC9"
   transit-orange: "#E8541F"
@@ -87,19 +87,19 @@ components:
     padding: "13px 30px"
     height: "44px"
   button-primary:
-    backgroundColor: "{colors.transit-orange}"
-    textColor: "#170B04"
+    backgroundColor: "{colors.visa-stamp-yellow}"
+    textColor: "{colors.entry-ink}"
     rounded: "{rounded.md}"
     padding: "13px 14px"
     height: "44px"
   button-act:
-    backgroundColor: "#12121A"
+    backgroundColor: "#0B3A25"
     textColor: "{colors.body-text}"
     rounded: "{rounded.md}"
     padding: "13px 14px"
     height: "44px"
   input-text:
-    backgroundColor: "#0E0E15"
+    backgroundColor: "#052014"
     textColor: "{colors.body-text}"
     rounded: "{rounded.sm}"
     padding: "11px"
@@ -159,6 +159,10 @@ A bottle-green field with three loud inks on it, and a near-black instrument sur
 - **Passport Paper** (`#F4EDE0`, `#E7DCC9`): the Entry Visa theme's document stock.
 
 ### Named Rules
+
+**The One-World Rule.** The hero and the generator are the same surface. The app was a near-black terminal (#0B0B0F ground, #14141B panels, an orange primary) bolted onto a green hero — two products in one page, and the seam was the first thing anyone noticed. The app ground is now a green deeper than the hero's darkest stop, so the panel still reads as a separate plane when it hinges up, and the primary action is the hero's yellow. No colour appears in the app that does not appear in the hero.
+
+**The Tinted-Dim Rule.** Secondary text is tinted from the surface it sits on, never grey. The old greys were chosen against near-black; on the green panel they measured 3.8:1 and 3.0:1.  and  are green-tinted and measure 5.6:1 and 4.7:1 on the panel's lighter stop.
 
 **The Band Rule.** Bright colour lives in solid bands, never in the gradient. The hero gradient stays green the entire way down. An earlier revision faded it toward lime, which put body copy on a mid-tone and dropped it to 3.7:1 — so the bright colour moved into the flat footer band, where dark text sits on it at 6.2:1. Any future warmth goes into a band, not a fade.
 
