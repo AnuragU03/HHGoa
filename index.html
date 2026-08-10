@@ -1436,33 +1436,43 @@ function displayStack(m){ return (m.stack.trim() || "YOUR STACK").toUpperCase();
 /* The HACKER गोवा HOUSE lockup — the identity token that actually reads
    as "HH Goa" at a glance. Devanagari sits in a magenta badge between
    the two words, matching the event's own wordmark. */
-/* A palm, drawn as a curved trunk and a fan of fronds. `dir` mirrors it so a
-   pair leaning away from each other reads as two trees rather than a stamp
-   used twice. */
+/* A realistic coconut palm: curved tapered trunk, coconut clusters at the crown,
+   and layered arching fronds. `dir` mirrors it so pairs lean naturally. */
 function palm(ctx, x, baseY, size, dir){
-  const H = size * 1.9;
+  const H = size * 2.1;
   ctx.save();
   ctx.translate(x, baseY);
   ctx.scale(dir, 1);
 
-  ctx.beginPath();                                    // trunk, leaning outward
-  ctx.moveTo(-size * 0.045, 0);
-  ctx.quadraticCurveTo(-size * 0.16, -H * 0.55, -size * 0.30, -H);
-  ctx.lineTo(-size * 0.20, -H);
-  ctx.quadraticCurveTo(-size * 0.06, -H * 0.55, size * 0.045, 0);
+  // 1. Trunk (Leaning organic curve with natural taper)
+  ctx.beginPath();
+  ctx.moveTo(-size * 0.05, 0);
+  ctx.bezierCurveTo(-size * 0.08, -H * 0.35, -size * 0.22, -H * 0.70, -size * 0.32, -H);
+  ctx.lineTo(-size * 0.22, -H);
+  ctx.bezierCurveTo(-size * 0.12, -H * 0.70, -size * 0.02, -H * 0.35, size * 0.05, 0);
   ctx.closePath();
   ctx.fill();
 
-  for(let i = 0; i < 6; i++){                         // fronds
-    const a = -Math.PI * 0.92 + i * Math.PI * 0.30;
-    const len = size * (0.62 + 0.20 * Math.sin(i * 1.7));
+  const crownX = -size * 0.27, crownY = -H;
+
+  // 2. Coconuts cluster at crown
+  ctx.beginPath();
+  ctx.arc(crownX - size * 0.04, crownY + size * 0.06, size * 0.04, 0, Math.PI * 2);
+  ctx.arc(crownX + size * 0.02, crownY + size * 0.08, size * 0.038, 0, Math.PI * 2);
+  ctx.arc(crownX - size * 0.01, crownY + size * 0.11, size * 0.035, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 3. Layered Arching Fronds (8 fronds with feather curves)
+  for(let i = 0; i < 8; i++){
+    const a = -Math.PI * 0.95 + i * Math.PI * 0.26;
+    const len = size * (0.68 + 0.22 * Math.sin(i * 1.5));
     ctx.save();
-    ctx.translate(-size * 0.25, -H);
+    ctx.translate(crownX, crownY);
     ctx.rotate(a);
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(len * 0.55, -size * 0.20, len, size * 0.02);
-    ctx.quadraticCurveTo(len * 0.55, size * 0.10, 0, size * 0.055);
+    ctx.quadraticCurveTo(len * 0.50, -size * 0.24, len, size * 0.05);
+    ctx.quadraticCurveTo(len * 0.58, size * 0.12, 0, size * 0.06);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
@@ -1470,85 +1480,120 @@ function palm(ctx, x, baseY, size, dir){
   ctx.restore();
 }
 
-/* The beach the event actually sits on: a rising sun with rays, mountains, reflection,
-   sea waves, shoreline, beach houses & shacks with pitched roofs, surfboards, beach umbrellas,
-   and coconut palms. Drawn in theme accent color with subtle globalAlpha. */
+/* Realistic & Artful Beach Scene: Multi-ridge mountains, glowing sunburst halo,
+   tapered solar rays, shimmering water reflection, wave crests, sand shoreline,
+   beach shacks & cabins, surfboards, umbrellas, and sweeping coconut palms. */
 function goaScene(ctx, x, y, w, h){
-  const cx = x + w * 0.5, R = w * 0.145, cy = y + h * 0.52;
+  const cx = x + w * 0.5, R = w * 0.15, cy = y + h * 0.50;
   const horizon = cy + R * 0.52;
 
   ctx.save();
   ctx.fillStyle = C.accent;
   ctx.strokeStyle = C.accent;
 
-  // 1. Sun Rays (upper half - 22 radiating beams)
-  for(let i = 0; i < 22; i++){
-    const a = -Math.PI + i * Math.PI / 21;
-    const inner = R * 1.12, len = R * (0.16 + 0.28 * Math.abs(Math.sin(a)));
-    ctx.globalAlpha = 0.11;
+  // 1. Solar Glow Halo (Atmospheric Sunburst)
+  const sunGlow = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 2.5);
+  sunGlow.addColorStop(0, "rgba(255,212,0,0.24)");
+  sunGlow.addColorStop(0.4, "rgba(255,212,0,0.10)");
+  sunGlow.addColorStop(1, "rgba(255,212,0,0)");
+  ctx.fillStyle = sunGlow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = C.accent;
+
+  // 2. Solar Rays (Tapered Radiating Beams)
+  for(let i = 0; i < 24; i++){
+    const a = -Math.PI + (i + 0.5) * Math.PI / 23;
+    const inner = R * 1.08, len = R * (0.18 + 0.32 * Math.abs(Math.sin(a)));
+    ctx.globalAlpha = 0.12;
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(a + Math.PI / 2);
-    ctx.fillRect(-Math.max(1, R * 0.024) / 2, -inner - len, Math.max(1, R * 0.024), len);
+    ctx.beginPath();
+    ctx.moveTo(-R * 0.015, -inner);
+    ctx.lineTo(R * 0.015, -inner);
+    ctx.lineTo(R * 0.028, -inner - len);
+    ctx.lineTo(-R * 0.028, -inner - len);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
   }
 
-  // 2. Rising Sun
-  ctx.globalAlpha = 0.15;
+  // 3. Sun Body (Rising Sun Disk)
+  ctx.globalAlpha = 0.16;
   ctx.beginPath();
   ctx.arc(cx, cy, R, Math.PI, 0);
   ctx.closePath();
   ctx.fill();
 
-  // 3. Mountain / Hill Silhouettes on Horizon
-  ctx.globalAlpha = 0.09;
+  // 4. Distant Mountain Ridge Silhouettes (Layer 1 - Far Peaks)
+  ctx.globalAlpha = 0.08;
   ctx.beginPath();
   ctx.moveTo(x, horizon);
-  ctx.quadraticCurveTo(x + w * 0.18, horizon - R * 0.35, x + w * 0.36, horizon);
-  ctx.quadraticCurveTo(x + w * 0.64, horizon - R * 0.30, x + w * 0.82, horizon);
-  ctx.quadraticCurveTo(x + w * 0.92, horizon - R * 0.20, x + w, horizon);
+  ctx.lineTo(x, horizon - R * 0.18);
+  ctx.quadraticCurveTo(x + w * 0.10, horizon - R * 0.48, x + w * 0.22, horizon - R * 0.20);
+  ctx.quadraticCurveTo(x + w * 0.32, horizon - R * 0.38, x + w * 0.44, horizon - R * 0.15);
+  ctx.quadraticCurveTo(x + w * 0.58, horizon - R * 0.42, x + w * 0.72, horizon - R * 0.22);
+  ctx.quadraticCurveTo(x + w * 0.86, horizon - R * 0.55, x + w * 0.94, horizon - R * 0.25);
+  ctx.lineTo(x + w, horizon - R * 0.15);
   ctx.lineTo(x + w, horizon + 4);
   ctx.lineTo(x, horizon + 4);
   ctx.closePath();
   ctx.fill();
 
-  // 4. Reflection on Water
-  for(let i = 0; i < 7; i++){
-    const t = i / 6;
-    const bw = R * (0.90 - t * 0.44) * (1 - 0.20 * Math.sin(t * 9));
-    ctx.globalAlpha = 0.12 * (1 - t * 0.60);
-    ctx.fillRect(cx - bw, horizon + R * (0.08 + t * 0.52), bw * 2, Math.max(1.5, R * 0.045));
+  // Coastal Headlands (Layer 2 - Near Hills)
+  ctx.globalAlpha = 0.11;
+  ctx.beginPath();
+  ctx.moveTo(x, horizon);
+  ctx.quadraticCurveTo(x + w * 0.15, horizon - R * 0.28, x + w * 0.30, horizon);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(x + w * 0.70, horizon);
+  ctx.quadraticCurveTo(x + w * 0.85, horizon - R * 0.32, x + w, horizon);
+  ctx.closePath();
+  ctx.fill();
+
+  // 5. Sun Reflection & Water Shimmer
+  for(let i = 0; i < 8; i++){
+    const t = i / 7;
+    const bw = R * (0.92 - t * 0.46) * (1 - 0.22 * Math.sin(t * 10));
+    ctx.globalAlpha = 0.13 * (1 - t * 0.58);
+    ctx.fillRect(cx - bw, horizon + R * (0.06 + t * 0.50), bw * 2, Math.max(1.5, R * 0.042));
   }
 
-  // 5. Sea Line & Waves
+  // 6. Sea Waves
   ctx.globalAlpha = 0.10;
   ctx.fillRect(x, horizon, w, Math.max(1.5, R * 0.02));
-  ctx.lineWidth = Math.max(1, R * 0.016);
+  ctx.lineWidth = Math.max(1.2, R * 0.016);
   for(let i = 0; i < 3; i++){
-    const wy = horizon + R * (0.28 + i * 0.20);
+    const wy = horizon + R * (0.24 + i * 0.18);
     ctx.beginPath();
     ctx.moveTo(x, wy);
-    ctx.quadraticCurveTo(x + w * 0.25, wy - 3.5, x + w * 0.5, wy);
-    ctx.quadraticCurveTo(x + w * 0.75, wy + 3.5, x + w, wy);
+    ctx.quadraticCurveTo(x + w * 0.25, wy - 4, x + w * 0.5, wy);
+    ctx.quadraticCurveTo(x + w * 0.75, wy + 4, x + w, wy);
     ctx.stroke();
   }
 
-  // 6. Shoreline & Sand Beach Area
-  const shoreY = horizon + R * 0.88;
-  ctx.globalAlpha = 0.08;
+  // 7. Shoreline & Sand Beach Dune
+  const shoreY = horizon + R * 0.84;
+  ctx.globalAlpha = 0.09;
   ctx.beginPath();
   ctx.moveTo(x, shoreY);
-  ctx.quadraticCurveTo(cx, shoreY - R * 0.14, x + w, shoreY);
+  ctx.quadraticCurveTo(cx, shoreY - R * 0.16, x + w, shoreY);
   ctx.lineTo(x + w, y + h);
   ctx.lineTo(x, y + h);
   ctx.closePath();
   ctx.fill();
 
-  // 7. Beach Houses, Shacks & Cabins (Image #9 aesthetic)
-  ctx.globalAlpha = 0.12;
+  // 8. Beach Cabins & Shacks (Architectural Details)
+  ctx.globalAlpha = 0.13;
 
   // Left House 1
-  const h1X = x + w * 0.12, h1Y = shoreY + R * 0.08, h1W = w * 0.11, h1H = R * 0.44;
+  const h1X = x + w * 0.11, h1Y = shoreY + R * 0.06, h1W = w * 0.11, h1H = R * 0.44;
   ctx.fillRect(h1X, h1Y, h1W, h1H);
   ctx.beginPath(); // Pitched roof
   ctx.moveTo(h1X - w * 0.015, h1Y);
@@ -1556,9 +1601,13 @@ function goaScene(ctx, x, y, w, h){
   ctx.lineTo(h1X + h1W + w * 0.015, h1Y);
   ctx.closePath();
   ctx.fill();
+  // Window cutout
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(h1X + h1W * 0.20, h1Y + h1H * 0.20, h1W * 0.28, h1H * 0.32);
+  ctx.fillStyle = C.accent;
 
   // Left Shack 2
-  const h2X = x + w * 0.24, h2Y = shoreY + R * 0.15, h2W = w * 0.09, h2H = R * 0.38;
+  const h2X = x + w * 0.23, h2Y = shoreY + R * 0.14, h2W = w * 0.09, h2H = R * 0.38;
   ctx.fillRect(h2X, h2Y, h2W, h2H);
   ctx.beginPath();
   ctx.moveTo(h2X - w * 0.01, h2Y);
@@ -1568,7 +1617,7 @@ function goaScene(ctx, x, y, w, h){
   ctx.fill();
 
   // Right Beach Bar ("GOA BEACH") & Cabins
-  const h3X = x + w * 0.65, h3Y = shoreY + R * 0.10, h3W = w * 0.14, h3H = R * 0.46;
+  const h3X = x + w * 0.65, h3Y = shoreY + R * 0.08, h3W = w * 0.14, h3H = R * 0.46;
   ctx.fillRect(h3X, h3Y, h3W, h3H);
   ctx.beginPath();
   ctx.moveTo(h3X - w * 0.015, h3Y);
@@ -1577,23 +1626,23 @@ function goaScene(ctx, x, y, w, h){
   ctx.closePath();
   ctx.fill();
 
-  // 8. Surfboards & Beach Umbrellas
-  const uX1 = x + w * 0.35, uY1 = shoreY + R * 0.18, uR1 = w * 0.035;
+  // 9. Surfboards & Beach Umbrellas
+  const uX1 = x + w * 0.34, uY1 = shoreY + R * 0.16, uR1 = w * 0.035;
   ctx.beginPath(); // Umbrella top
   ctx.arc(uX1, uY1, uR1, Math.PI, 0);
   ctx.fill();
   ctx.fillRect(uX1 - 1.2, uY1, 2.4, R * 0.30); // Pole
 
-  // Surfboard leaning on right shack
-  const sbX = h3X - w * 0.02, sbY = h3Y + R * 0.10, sbW = w * 0.016, sbH = R * 0.36;
+  // Surfboard leaning on shack
+  const sbX = h3X - w * 0.02, sbY = h3Y + R * 0.08, sbW = w * 0.016, sbH = R * 0.38;
   ctx.save();
   ctx.translate(sbX, sbY);
   ctx.rotate(-0.25);
   ctx.beginPath(); roundRect(ctx, 0, 0, sbW, sbH, sbW * 0.5); ctx.fill();
   ctx.restore();
 
-  // 9. Coconut Palms (Elevated to frame houses and beach)
-  ctx.globalAlpha = 0.12;
+  // 10. Coconut Palms (Elevated to frame houses and beach)
+  ctx.globalAlpha = 0.13;
   palm(ctx, x + w * 0.03, y + h * 0.94, h * 0.10, 1);
   palm(ctx, x + w * 0.97, y + h * 0.94, h * 0.145, -1);
   palm(ctx, x + w * 0.10, y + h * 0.99, h * 0.065, 1);
