@@ -251,9 +251,31 @@ Things that already went wrong here:
   corners clip. With `offsetY` moving it off-centre, the usable ceiling is
   lower still.
 
+### The sun, at both sizes
+
+The `goa` plate draws the scene — rays, reflection, sea line, palms — around
+a sun whose centre and radius are passed in, never assumed.
+
+- **≥1080px:** the sun *is* `.h-disc`, a real gold circle holding the pass.
+  The plate draws everything except its body (`sun.body = false`); screening
+  a second circle behind a solid one prints a dotted ring around its edge.
+- **<1080px:** there is no disc — the hero has no room for one — so the plate
+  draws the body too, centred on the bottom edge so only the top arc shows,
+  rising out of the lime band. Higher up it printed straight through the
+  paragraph and took the body copy's contrast with it.
+
+Palms size off `Math.min(w, h)`, not `h`. Off height they are right in
+landscape and nearly twice too big in portrait, where they grew up the sides
+and through the paragraph.
+
+`npm run probe` measures ink in the bottom third of the ground canvas at both
+widths, so the sun cannot silently vanish on phones. It has to be read late —
+`heroField()` is deferred off the LCP path and the canvas is blank when the
+early meta block runs.
+
 `htScreen` still accepts `{ image }` and puts it through the photograph path
-(auto-levels, then ink limit). Nothing in the rotation uses it — the only
-photograph to hand is the pass, and that is drawn for the reason above.
+(auto-levels, then ink limit). Nothing uses it — the only photograph to hand
+is the pass, and that is drawn for the reason above.
 
 Canvas colours are literal hex — CSS custom properties do not reach a 2D
 context. Re-plate by hand if a token moves.
@@ -435,7 +457,7 @@ CDN must be `cdnjs.cloudflare.com` or `cdn.jsdelivr.net`, loaded `defer`, and th
 
 ```bash
 npm test       # render harness — must stay 22/22 (animation JS below the RENDER LOOP marker)
-npm run probe  # scroll + interaction probe — must stay 32/32
+npm run probe  # scroll + interaction probe — must stay 33/33
 ```
 
 The probe runs four Chrome passes: scroll state at 1280 and 390, a

@@ -158,6 +158,28 @@ const COLLECTOR = `(async function(){
   out.meta.discLit     = document.querySelector(".h-disc").classList.contains("lit");
   out.meta.scrollRange = max();
 
+  /* Ink in the bottom third of the ground canvas. Below 1080px there is no
+     disc, so the sun is drawn into the plate itself — if that stops
+     happening the hero quietly loses its subject on phones. Read here, not
+     with the early meta: heroField() is deferred off the LCP path, so the
+     canvas is still blank when the first block runs. */
+  for (let i = 0; i < 240; i++) {
+    const c = document.querySelector(".h-field");
+    if (c && c.width) break;
+    await new Promise(r => setTimeout(r, 25));
+  }
+  out.meta.fieldInkLow = (() => {
+    const c = document.querySelector(".h-field");
+    if (!c || !c.width) return -1;
+    const g = c.getContext("2d");
+    const y0 = Math.floor(c.height * 0.66);
+    const d = g.getImageData(0, y0, c.width, c.height - y0).data;
+    const step = 4 * 37;
+    let lit = 0, n = 0;
+    for (let i = 3; i < d.length; i += step) { n++; if (d[i] > 8) lit++; }
+    return n ? +(lit / n).toFixed(3) : -1;
+  })();
+
   // share modal must still cover the viewport — a transformed ancestor
   // silently turns position:fixed into position:absolute
   await at(max() / 2);
@@ -624,6 +646,17 @@ check("the disc holds one subject and fills its canvas", () => {
     `canvas is ${acts.plateBox.join("x")} inside a ${acts.discBox.join("x")} disc — ` +
     `letterboxed, so the plate is drawn squashed`);
   return `one subject, canvas ${acts.plateBox.join("x")} filling the disc`;
+});
+
+// Wide screens get the sun as the disc holding the pass; narrow ones have no
+// room for a disc, so the plate draws the sun itself, low, rising out of the
+// lime band. Both must actually put ink down there.
+check("the sun reaches the bottom of the hero at 390 and 1280", () => {
+  for (const [w, p] of [[1280, desktop], [390, mobile]]) {
+    assert(p.meta.fieldInkLow > 0.01,
+      `${w}px: the ground canvas has ${p.meta.fieldInkLow} ink in its bottom third — no sun, no palms`);
+  }
+  return `1280 ${desktop.meta.fieldInkLow}, 390 ${mobile.meta.fieldInkLow}`;
 });
 
 check("the hero ground is screened and stays out of the pointer's way", () => {

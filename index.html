@@ -2376,14 +2376,29 @@ const HT_PLATES = {
     ctx.globalAlpha = BASE * 0.45;                    // sea line
     ctx.fillRect(0, horizon, w, Math.max(1, R * 0.02));
 
+    /* The sun's own body, but only where nothing else is drawing it. On wide
+       screens that circle is a real gold element holding the pass, and
+       screening a second one behind it would print a dotted ring around the
+       edge of a solid disc. */
+    if(s.body){
+      ctx.globalAlpha = 0.58;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     /* Palms are sized off the canvas, not off the sun, and stand on the
        bottom edge. Sized off R they grew to the sun's own diameter and
        walked straight up through the wordmark. */
+    /* Sized off the SHORT edge. Off height they are right in landscape and
+       nearly twice too big in portrait, where they grew up the sides and
+       straight through the paragraph. */
+    const t = Math.min(w, h);
     ctx.globalAlpha = BASE;
-    palm(ctx, w * 0.055, h * 1.02, h * 0.20,  1);
-    palm(ctx, w * 0.945, h * 1.02, h * 0.22, -1);
-    palm(ctx, w * 0.165, h * 1.06, h * 0.13,  1);
-    palm(ctx, w * 0.845, h * 1.06, h * 0.14, -1);
+    palm(ctx, w * 0.055, h * 1.02, t * 0.20,  1);
+    palm(ctx, w * 0.945, h * 1.02, t * 0.22, -1);
+    palm(ctx, w * 0.165, h * 1.06, t * 0.13,  1);
+    palm(ctx, w * 0.845, h * 1.06, t * 0.14, -1);
     ctx.globalAlpha = 1;
   },
 
@@ -2700,19 +2715,38 @@ let htHero = null;
    graduated field with no sun — a scene with rays pointing at nothing would
    be worse than no scene. */
 function fieldSubject(){
-  const hero = $("#hero"), disc = $(".h-disc");
-  if(!hero || !disc || !disc.offsetParent) return { plate:"field", rake:false };
-
-  const hr = hero.getBoundingClientRect(), dr = disc.getBoundingClientRect();
+  const hero = $("#hero");
+  if(!hero) return { plate:"field", rake:false };
+  const hr = hero.getBoundingClientRect();
   const long = Math.max(hr.width, hr.height);
   const k = HT_SRC / long;                       // canvas units per CSS pixel
+  const disc = $(".h-disc");
+
+  // Wide: the disc IS the sun, so the plate draws everything around it but
+  // never its body — that is a real gold circle holding the pass.
+  if(disc && disc.offsetParent){
+    const dr = disc.getBoundingClientRect();
+    return {
+      plate:"goa", rake:false,
+      sun:{
+        x:(dr.left - hr.left + dr.width / 2) * k,
+        y:(dr.top  - hr.top  + dr.height / 2) * k,
+        r:(dr.width / 2) * k,
+        body:false,
+      },
+    };
+  }
+
+  /* Narrow: there is no disc — the hero has no room for one — so the sun is
+     scenery and the plate draws its body too. It rises from behind the lime
+     band in the gap under the feature chips, which is where the official
+     hero puts it and the only place here that costs no layout height. */
   return {
     plate:"goa", rake:false,
-    sun:{
-      x:(dr.left - hr.left + dr.width / 2) * k,
-      y:(dr.top  - hr.top  + dr.height / 2) * k,
-      r:(dr.width / 2) * k,
-    },
+    // Centred on the bottom edge, so only the top arc shows — a sun rising
+    // out of the lime band. Higher up it printed straight through the
+    // paragraph and took the body copy's contrast with it.
+    sun:{ x:hr.width * 0.5 * k, y:hr.height * 0.99 * k, r:hr.width * 0.28 * k, body:true },
   };
 }
 
