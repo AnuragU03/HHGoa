@@ -18,7 +18,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <!-- Noto Sans Devanagari is not decoration: Space Grotesk has no Devanagari
      glyphs, so without it the गोवा badge falls back per-OS (or renders tofu). -->
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;700&family=Noto+Sans+Devanagari:wght@700&display=swap" rel="stylesheet" />
+<!-- Bodoni Moda is the hero wordmark only. The official site's lockup is a
+     tall high-contrast didone, and the grotesk we had is the single biggest
+     reason our hero read as a different brand. The pass card keeps Space
+     Grotesk: it is a document, and a didone at 11px on a canvas is unreadable. -->
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,700;6..96,900&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;700&family=Noto+Sans+Devanagari:wght@700&display=swap" rel="stylesheet" />
 
 <style>
   :root{
@@ -252,10 +256,15 @@
     align-items:center;justify-content:center;text-align:center;
     padding:12px clamp(16px,4vw,44px) 0;
   }
+  /* A didone, matching the official lockup. Tracking is positive here, not
+     negative: high-contrast serifs need air between the hairlines or the
+     thin strokes collide and the word turns into a picket fence. Never
+     narrow this with a horizontal scale — squashing a didone destroys the
+     thick/thin that is the entire point of the face. */
   .h-mark{
-    display:flex;align-items:center;justify-content:center;gap:.10em;flex-wrap:wrap;
-    font-family:'Space Grotesk',sans-serif;font-weight:700;
-    font-size:clamp(46px,13.2vw,178px);line-height:.86;letter-spacing:-.035em;
+    display:flex;align-items:center;justify-content:center;gap:.06em;flex-wrap:wrap;
+    font-family:'Bodoni Moda','Space Grotesk',serif;font-weight:900;
+    font-size:clamp(40px,11.4vw,150px);line-height:.92;letter-spacing:-.005em;
     color:#FFD400;text-shadow:0 5px 0 rgba(6,40,24,.34);margin:0;
   }
   .h-mark .badge{
@@ -324,10 +333,15 @@
        1280. Pinning the height to one line makes the transient invisible;
        nowrap keeps a wider fallback face from turning it into a real wrap
        that the pinned height would then clip. */
+    /* 8.4vw is measured, not chosen: the didone lockup runs 10.42em wide, so
+       the largest size that still fits one line is the content width divided
+       by 10.42. At 1080 that is 94px, and 8.4vw lands at 91. The grotesk this
+       replaced was 7.9em wide, which is why 11vw used to fit and now does not.
+       The pinned height tracks line-height .92 — leave them in step. */
     .h-mark{
-      font-size:clamp(120px,11vw,158px);
+      font-size:clamp(84px,8.4vw,164px);
       flex-wrap:nowrap;
-      height:calc(clamp(120px,11vw,158px) * .86);
+      height:calc(clamp(84px,8.4vw,164px) * .92);
     }
     .h-bar  { margin-top:clamp(14px,2.2vw,22px) }
 

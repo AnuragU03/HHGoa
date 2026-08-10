@@ -23,11 +23,11 @@ colors:
   transit-orange-light: "#FF7A45"
 typography:
   display:
-    fontFamily: "Space Grotesk, system-ui, sans-serif"
-    fontSize: "clamp(46px, 13.2vw, 178px)"
-    fontWeight: 700
-    lineHeight: 0.86
-    letterSpacing: "-0.035em"
+    fontFamily: "Bodoni Moda, Space Grotesk, serif"
+    fontSize: "clamp(40px, 11.4vw, 150px)"
+    fontWeight: 900
+    lineHeight: 0.92
+    letterSpacing: "-0.005em"
   headline:
     fontFamily: "Space Grotesk, system-ui, sans-serif"
     fontSize: "clamp(24px, 4.6vw, 38px)"
