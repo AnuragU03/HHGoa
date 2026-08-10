@@ -58,26 +58,36 @@ export default async function handler(req, res) {
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
 <style>
   *{box-sizing:border-box}
-  body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:26px;
+  body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:26px 16px;
     background:radial-gradient(900px 520px at 70% -10%,rgba(255,212,0,.14),transparent 60%),#08301E;
     color:#FDF6E3;font-family:'Space Grotesk',system-ui,sans-serif;text-align:center}
   .card{max-width:660px;width:100%}
+  .badge-id{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:12px;
+    letter-spacing:.14em;color:#FFD400;background:rgba(8,48,30,.85);border:1px solid rgba(255,212,0,.34);
+    padding:6px 14px;border-radius:99px;margin-bottom:16px;text-transform:uppercase}
+  .status-chip{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:11px;
+    letter-spacing:.10em;color:#FF3D7F;border:1px solid #FF3D7F;padding:4px 10px;border-radius:6px;margin-bottom:12px}
   img{width:100%;height:auto;border-radius:14px;display:block;
     box-shadow:0 22px 60px rgba(0,0,0,.5);border:1px solid rgba(253,246,227,.14)}
-  h1{font-size:clamp(21px,4.4vw,30px);margin:24px 0 6px;letter-spacing:-.01em}
-  p{color:rgba(253,246,227,.66);font-size:14.5px;margin:0 0 22px;line-height:1.55}
+  h1{font-size:clamp(22px,4.6vw,32px);margin:20px 0 8px;letter-spacing:-.01em;color:#FFD400}
+  p{color:rgba(253,246,227,.78);font-size:15px;margin:0 0 24px;line-height:1.6}
   a.cta{display:inline-block;background:linear-gradient(180deg,#FFE04A,#FFD400);color:#0A3B25;
-    font-weight:700;text-decoration:none;padding:14px 30px;border-radius:11px;font-size:15px}
+    font-weight:700;text-decoration:none;padding:15px 34px;border-radius:11px;font-size:16px;
+    box-shadow:0 6px 20px rgba(255,212,0,.28);transition:transform .14s}
+  a.cta:hover{transform:scale(1.03)}
   .tag{font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.14em;
-    color:#FFD400;margin-top:20px}
+    color:rgba(253,246,227,.60);margin-top:22px}
 </style>
 </head><body>
   <div class="card">
+    <div class="status-chip">✓ CLEARED FOR BUILD · SHIP · LAUNCH</div>
+    <br/>
+    <div class="badge-id">PASS ID VERIFIED · ${esc(id)}</div>
     ${image ? `<img src="${esc(image)}" alt="Hacker House Goa 2026 builder pass" />` : ""}
-    <h1>Make your own builder pass</h1>
-    <p>Upload a photo, get your builder class, download and share. No signup, takes about three seconds &mdash; and you can pull your whole crew into one frame.</p>
-    <a class="cta" href="${esc(site)}/">Generate mine &rarr;</a>
-    <div class="tag">#FrameInGoa</div>
+    <h1>Get Your Own Builder Pass</h1>
+    <p>Upload your photo, get your builder class, and generate your official Hacker House Goa 2026 builder pass in 3 seconds. Works for your whole crew!</p>
+    <a class="cta" href="${esc(site)}/">Create Your Pass &rarr;</a>
+    <div class="tag">#FrameInGoa · HH GOA 2026</div>
   </div>
 </body></html>`);
 }

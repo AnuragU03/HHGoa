@@ -1470,22 +1470,21 @@ function palm(ctx, x, baseY, size, dir){
   ctx.restore();
 }
 
-/* The beach the event actually sits on, painted into the card as GROUND, not
-   as an illustration: a sun rising with rays, its reflection breaking on the
-   water, and coconut palms in the corners. Everything is drawn through the
-   active theme (see the Theme-Indirection Rule) and at a fraction of full
-   ink, so it reads as printed stock rather than a picture competing with the
-   pass for attention. The pass is still the subject. */
+/* The beach the event actually sits on: a rising sun with rays, reflection,
+   sea waves, shoreline, beach houses & shacks with pitched roofs, beach umbrellas,
+   and coconut palms. Drawn in theme accent color with subtle globalAlpha. */
 function goaScene(ctx, x, y, w, h){
-  const cx = x + w * 0.5, R = w * 0.145, cy = y + h * 0.615;
+  const cx = x + w * 0.5, R = w * 0.145, cy = y + h * 0.54;
   const horizon = cy + R * 0.52;
 
   ctx.save();
   ctx.fillStyle = C.accent;
+  ctx.strokeStyle = C.accent;
 
-  for(let i = 0; i < 18; i++){                       // rays, upper half only
+  // 1. Sun Rays (upper half)
+  for(let i = 0; i < 18; i++){
     const a = -Math.PI + i * Math.PI / 17;
-    const inner = R * 1.16, len = R * (0.12 + 0.22 * Math.abs(Math.sin(a)));
+    const inner = R * 1.16, len = R * (0.14 + 0.24 * Math.abs(Math.sin(a)));
     ctx.globalAlpha = 0.10;
     ctx.save();
     ctx.translate(cx, cy);
@@ -1494,27 +1493,80 @@ function goaScene(ctx, x, y, w, h){
     ctx.restore();
   }
 
-  ctx.globalAlpha = 0.13;                            // the sun itself
+  // 2. Rising Sun
+  ctx.globalAlpha = 0.14;
   ctx.beginPath();
-  ctx.arc(cx, cy, R, Math.PI, 0);                    // a rising sun is a half
+  ctx.arc(cx, cy, R, Math.PI, 0);
   ctx.closePath();
   ctx.fill();
 
-  for(let i = 0; i < 6; i++){                        // reflection, breaking up
+  // 3. Reflection on Water
+  for(let i = 0; i < 6; i++){
     const t = i / 5;
     const bw = R * (0.86 - t * 0.42) * (1 - 0.22 * Math.sin(t * 9));
     ctx.globalAlpha = 0.11 * (1 - t * 0.62);
-    ctx.fillRect(cx - bw, horizon + R * (0.12 + t * 0.62), bw * 2, Math.max(1.5, R * 0.05));
+    ctx.fillRect(cx - bw, horizon + R * (0.10 + t * 0.55), bw * 2, Math.max(1.5, R * 0.045));
   }
 
-  ctx.globalAlpha = 0.09;                            // sea line
+  // 4. Sea Line & Waves
+  ctx.globalAlpha = 0.09;
   ctx.fillRect(x, horizon, w, Math.max(1.5, R * 0.02));
+  ctx.lineWidth = Math.max(1, R * 0.015);
+  for(let i = 0; i < 2; i++){
+    const wy = horizon + R * (0.35 + i * 0.25);
+    ctx.beginPath();
+    ctx.moveTo(x, wy);
+    ctx.quadraticCurveTo(x + w * 0.25, wy - 3, x + w * 0.5, wy);
+    ctx.quadraticCurveTo(x + w * 0.75, wy + 3, x + w, wy);
+    ctx.stroke();
+  }
 
-  ctx.globalAlpha = 0.11;                            // coconut palms — eased off the barcode area
-  palm(ctx, x + w * 0.03, y + h * 1.02, h * 0.095, 1);
-  palm(ctx, x + w * 0.97, y + h * 1.02, h * 0.14,  -1);
-  palm(ctx, x + w * 0.11, y + h * 1.07, h * 0.06,   1);
-  palm(ctx, x + w * 0.83, y + h * 1.06, h * 0.09,  -1);
+  // 5. Shoreline & Beach Area
+  const shoreY = horizon + R * 0.90;
+  ctx.globalAlpha = 0.08;
+  ctx.beginPath();
+  ctx.moveTo(x, shoreY);
+  ctx.quadraticCurveTo(cx, shoreY - R * 0.12, x + w, shoreY);
+  ctx.lineTo(x + w, y + h);
+  ctx.lineTo(x, y + h);
+  ctx.closePath();
+  ctx.fill();
+
+  // 6. Beach Houses & Cabins (Pitched Roofs)
+  ctx.globalAlpha = 0.11;
+  // Left House
+  const h1X = x + w * 0.14, h1Y = shoreY + R * 0.10, h1W = w * 0.11, h1H = R * 0.42;
+  ctx.fillRect(h1X, h1Y, h1W, h1H);
+  ctx.beginPath();
+  ctx.moveTo(h1X - w * 0.012, h1Y);
+  ctx.lineTo(h1X + h1W / 2, h1Y - R * 0.20);
+  ctx.lineTo(h1X + h1W + w * 0.012, h1Y);
+  ctx.closePath();
+  ctx.fill();
+
+  // Right House
+  const h2X = x + w * 0.75, h2Y = shoreY + R * 0.12, h2W = w * 0.12, h2H = R * 0.44;
+  ctx.fillRect(h2X, h2Y, h2W, h2H);
+  ctx.beginPath();
+  ctx.moveTo(h2X - w * 0.012, h2Y);
+  ctx.lineTo(h2X + h2W / 2, h2Y - R * 0.22);
+  ctx.lineTo(h2X + h2W + w * 0.012, h2Y);
+  ctx.closePath();
+  ctx.fill();
+
+  // 7. Beach Umbrella
+  const uX = x + w * 0.30, uY = shoreY + R * 0.14, uR = w * 0.032;
+  ctx.beginPath();
+  ctx.arc(uX, uY, uR, Math.PI, 0);
+  ctx.fill();
+  ctx.fillRect(uX - 1.2, uY, 2.4, R * 0.28);
+
+  // 8. Coconut Palms (Elevated slightly to frame houses and beach)
+  ctx.globalAlpha = 0.11;
+  palm(ctx, x + w * 0.03, y + h * 0.96, h * 0.098, 1);
+  palm(ctx, x + w * 0.97, y + h * 0.96, h * 0.142, -1);
+  palm(ctx, x + w * 0.11, y + h * 1.01, h * 0.062, 1);
+  palm(ctx, x + w * 0.83, y + h * 1.01, h * 0.092, -1);
 
   ctx.restore();
 }
@@ -1558,32 +1610,52 @@ function glyph(ctx, kind, x, y, s, colour){
   ctx.save();
   ctx.translate(x, y);
   ctx.strokeStyle = colour; ctx.fillStyle = colour;
-  ctx.lineWidth = s*0.13; ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.lineWidth = s*0.14; ctx.lineJoin = "round"; ctx.lineCap = "round";
   const r = s/2;
   if(kind === "gh"){
     ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = C.bg;
-    ctx.beginPath(); ctx.arc(0, -r*0.18, r*0.42, 0, Math.PI*2); ctx.fill();
-    ctx.fillRect(-r*0.22, -r*0.18, r*0.44, r*0.95);
-  }else if(kind === "x"){
     ctx.beginPath();
-    ctx.moveTo(-r*0.72,-r*0.72); ctx.lineTo(r*0.72, r*0.72);
-    ctx.moveTo(r*0.72,-r*0.72);  ctx.lineTo(-r*0.72, r*0.72);
+    ctx.arc(0, r*0.12, r*0.52, Math.PI*0.85, Math.PI*0.15);
+    ctx.lineTo(r*0.30, -r*0.62);
+    ctx.lineTo(r*0.08, -r*0.42);
+    ctx.lineTo(-r*0.08, -r*0.42);
+    ctx.lineTo(-r*0.30, -r*0.62);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(-r*0.05, r*0.28, r*0.36, 0, Math.PI);
+    ctx.fill();
+  }else if(kind === "x"){
+    ctx.lineWidth = s * 0.22;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.65, -r * 0.65);
+    ctx.lineTo(-r * 0.65, r * 0.65);
+    ctx.stroke();
+    ctx.lineWidth = s * 0.12;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.65, -r * 0.65);
+    ctx.lineTo(r * 0.65, r * 0.65);
     ctx.stroke();
   }else if(kind === "in"){
-    ctx.beginPath(); roundRect(ctx, -r, -r, s, s, s*0.18); ctx.fill();
+    ctx.beginPath(); roundRect(ctx, -r, -r, s, s, s*0.22); ctx.fill();
     ctx.fillStyle = C.bg;
-    ctx.fillRect(-r*0.62, -r*0.16, r*0.28, r*0.86);
-    ctx.beginPath(); ctx.arc(-r*0.48, -r*0.48, r*0.17, 0, Math.PI*2); ctx.fill();
-    ctx.fillRect(-r*0.10, -r*0.16, r*0.28, r*0.86);
-    ctx.beginPath(); ctx.arc(r*0.30, r*0.10, r*0.32, Math.PI, Math.PI*2); ctx.fill();
-    ctx.fillRect(r*0.16, r*0.10, r*0.28, r*0.60);
+    ctx.beginPath(); ctx.arc(-r*0.46, -r*0.45, r*0.14, 0, Math.PI*2); ctx.fill();
+    ctx.fillRect(-r*0.58, -r*0.15, r*0.24, r*0.75);
+    ctx.fillRect(-r*0.12, -r*0.15, r*0.24, r*0.75);
+    ctx.beginPath();
+    ctx.arc(r*0.24, 0, r*0.36, Math.PI, 0);
+    ctx.lineTo(r*0.60, r*0.60);
+    ctx.lineTo(r*0.36, r*0.60);
+    ctx.lineTo(r*0.36, 0);
+    ctx.closePath();
+    ctx.fill();
   }else{ // pin
     ctx.beginPath();
-    ctx.arc(0, -r*0.18, r*0.62, Math.PI, Math.PI*2);
-    ctx.lineTo(0, r*0.86); ctx.closePath(); ctx.fill();
+    ctx.arc(0, -r*0.25, r*0.58, Math.PI*0.82, Math.PI*0.18);
+    ctx.lineTo(0, r*0.85); ctx.closePath(); ctx.fill();
     ctx.fillStyle = C.bg;
-    ctx.beginPath(); ctx.arc(0, -r*0.20, r*0.24, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -r*0.25, r*0.24, 0, Math.PI*2); ctx.fill();
   }
   ctx.restore();
 }
@@ -1688,12 +1760,12 @@ function renderPass(m, scale = 1){
     tracked(ctx, "REACH", fx, fy, 2.2);
     fy += 16;
     for(const c of contacts){
-      glyph(ctx, c.glyph, fx+11, fy+8, 22, C.accent);
-      const px = fitText(ctx, c.value, fw-34, 22, "'Space Grotesk', sans-serif", 500, 13);
+      glyph(ctx, c.glyph, fx+13, fy+10, 25, C.accent);
+      const px = fitText(ctx, c.value, fw-40, 24, "'Space Grotesk', sans-serif", 600, 14);
       ctx.fillStyle = C.body;
-      ctx.font = `500 ${px}px 'Space Grotesk', sans-serif`;
-      ctx.fillText(c.value, fx+34, fy+15);
-      fy += 34;
+      ctx.font = `600 ${px}px 'Space Grotesk', sans-serif`;
+      ctx.fillText(c.value, fx+40, fy+18);
+      fy += 38;
     }
   }
 
@@ -2132,7 +2204,26 @@ function buildRoster(){
           </div>
           <div class="row2">
             <input type="text" data-c="linkedin" maxlength="34" aria-label="${who} LinkedIn"        placeholder="linkedin" />
-            <input type="text" data-c="location" maxlength="26" aria-label="${who} location"        placeholder="city, state" />
+            <input type="text" data-c="location" list="loc-list-${i}" maxlength="26" aria-label="${who} location" placeholder="city, state (dropdown)" />
+            <datalist id="loc-list-${i}">
+              <option value="Panaji, Goa"></option>
+              <option value="Calangute, Goa"></option>
+              <option value="Anjuna, Goa"></option>
+              <option value="Margao, Goa"></option>
+              <option value="Mapusa, Goa"></option>
+              <option value="Bengaluru, KA"></option>
+              <option value="Mumbai, MH"></option>
+              <option value="Pune, MH"></option>
+              <option value="Delhi NCR"></option>
+              <option value="Hyderabad, TS"></option>
+              <option value="Vadodara, GJ"></option>
+              <option value="Ahmedabad, GJ"></option>
+              <option value="Chennai, TN"></option>
+              <option value="Kolkata, WB"></option>
+              <option value="Jaipur, RJ"></option>
+              <option value="San Francisco, CA"></option>
+              <option value="London, UK"></option>
+            </datalist>
           </div>
         </div>
       </details>`;
