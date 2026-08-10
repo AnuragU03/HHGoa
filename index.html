@@ -294,12 +294,14 @@
      reads as the limit of the existing 99px pill. Recorded in
      docs/superpowers/plans/2026-08-09-hero-disc-subject.md, not smuggled in. */
   .h-row { display:contents }
-  .h-disc, .h-plateinfo{ display:none }
+  .h-disc{ display:none }
 
   @media(min-width:1080px){
-    /* One centred column. The disc rises behind the bar and into the
-       wordmark, the feature chips run on a single line, and the paragraph is
-       pushed to the foot of the hero by an auto margin.
+    /* One centred column, centred as a group: wordmark, bar, disc, chips,
+       paragraph. Nothing is pinned to the floor of the hero. An auto margin
+       on the paragraph used to push it there, which reads fine at 900px tall
+       and opens a 200px hole at 1080px — the taller the screen, the worse it
+       looks, which is exactly backwards.
 
        .h-row is display:contents at every width, so these are all flex items
        of .h-body and `order` is enough to rearrange them — no second grid,
@@ -309,9 +311,7 @@
        the ink disappears. At rise 158 the R of HACKER was doing exactly that.
        If the disc ever needs to ride higher, the type has to be knocked out
        to ink inside the circle — a second clipped copy — not just moved. */
-    /* The disc gives back ~44px of diameter to pay for the record line and
-       the scale below it. The hero must stay within 100dvh. */
-    .h-body{ --disc-d:clamp(224px,21.5vw,302px); --disc-rise:clamp(70px,8vw,116px) }
+    .h-body{ --disc-d:clamp(252px,24vw,340px); --disc-rise:clamp(70px,8vw,116px) }
 
     /* The subject carries part of the hero now, so the wordmark gives back
        the height the disc needs. Without this the hero grows past 100dvh and
@@ -340,7 +340,7 @@
       justify-content:center;
     }
     .h-sub{
-      order:2;margin:auto auto 0;padding-top:clamp(10px,1.6vw,22px);
+      order:2;margin:clamp(16px,2.2vw,28px) auto 0;
       max-width:62ch;text-align:center;
     }
 
@@ -351,61 +351,20 @@
          the space it needs below the fold line, so nothing it pushes past
          has to be positioned by hand. */
       margin:calc(-1 * var(--disc-rise)) 0 0;
-      padding-bottom:6%;
       border-radius:50%;background:var(--sun);
-      z-index:0;
+      position:relative;z-index:0;
     }
-    .h-plate{ display:block;width:100%;height:100%;cursor:crosshair }
+    /* Explicit 100%/100% AND inset:0. A canvas is a replaced element, so
+       `width:auto` under inset:0 resolves to its INTRINSIC size — which here
+       is whatever htScreen last wrote to the width attribute, a feedback
+       loop that settled at 283x142 inside a 340x340 disc. The stale
+       padding-bottom on the disc was squashing it before that. */
+    .h-plate{
+      position:absolute;inset:0;width:100%;height:100%;
+      display:block;cursor:crosshair;
+    }
 
-    /* The canvas is decoration and aria-hidden; this is the text that says
-       what is on it. */
-    /* Wider than the disc on purpose. At the disc's own width the left
-       column is ~155px and "DRAWER 01 · FASTENERS" ellipsises away at 9px
-       with 0.22em tracking. */
-    .h-plateinfo{
-      display:block;order:1;width:clamp(330px,34vw,486px);
-      margin:clamp(8px,1.2vw,13px) 0 0;
-      position:relative;z-index:2;
-    }
-    .h-record{
-      display:flex;justify-content:space-between;gap:12px;margin:0;
-      font-family:'JetBrains Mono',monospace;font-size:9px;line-height:1.5;
-      letter-spacing:.22em;text-transform:uppercase;
-      font-variant-numeric:tabular-nums;
-      color:rgba(253,246,227,.72);text-align:left;
-    }
-    /* Two deliberate lines, not a wrap: drawer and category, then the
-       designation. The right column carries the standard.
-
-       Both lines are nowrap and the block is pinned to exactly two lines.
-       Without that the hero's height changes as the rotation advances — a
-       longer designation wraps, the hero grows, and the lime band walks off
-       the bottom of the screen every few seconds. */
-    /* flex:1 so it claims the free space. Its children are blocks with
-       overflow:hidden, which contribute no intrinsic width, so without this
-       the column collapses to ~155px and ellipsises the drawer line away. */
-    .h-rec-a{ display:block;flex:1 1 auto;min-width:0;height:calc(9px * 1.5 * 2) }
-    .h-rec-drawer, .h-rec-name{
-      display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-    }
-    .h-rec-name{ color:rgba(253,246,227,.94) }
-    .h-rec-b{ text-align:right;white-space:nowrap;flex:none }
-    .h-rec-a.turn{ animation:hRec 700ms var(--ease-out) }
-
-    .h-scale{
-      display:flex;gap:5px;justify-content:center;
-      margin:clamp(7px,1vw,11px) 0 0;
-    }
-    .h-scale button{
-      all:unset;box-sizing:border-box;cursor:pointer;
-      height:6px;width:12px;border-radius:99px;
-      background:rgba(253,246,227,.30);
-      transition:all 300ms var(--ease-out);
-    }
-    .h-scale button[aria-current="true"]{ width:32px;background:var(--magenta) }
-    .h-scale button:focus-visible{ outline:2px solid var(--sun);outline-offset:4px }
   }
-  @keyframes hRec{ from{opacity:0;transform:translateY(5px)} }
   .h-foot{
     position:relative;z-index:2;margin-top:26px;
     padding:15px clamp(16px,4vw,44px);text-align:center;
@@ -779,21 +738,10 @@
         Works with any photo — iPhone HEIC included — and pulls your whole crew into one frame.
       </p>
 
-      <!-- The subject. The canvas is decoration and is hidden from the
-           accessibility tree; .h-plateinfo below is the text that carries the
-           same information. Both are empty and hidden below 1080px. -->
+      <!-- The subject: the entry document, screened. Decoration — the
+           paragraph above already says what the product makes, so the canvas
+           needs no text of its own. Empty and hidden below 1080px. -->
       <div class="h-disc" aria-hidden="true"></div>
-
-      <div class="h-plateinfo">
-        <p class="h-record">
-          <span class="h-rec-a">
-            <span class="h-rec-drawer"></span>
-            <span class="h-rec-name"></span>
-          </span>
-          <span class="h-rec-b"></span>
-        </p>
-        <div class="h-scale"></div>
-      </div>
 
       <ul class="h-feats">
         <li>NO SIGNUP</li>
@@ -2257,108 +2205,15 @@ function htDraw(ctx, lat, cov, pitch, colour, k, shadowOnly){
 }
 
 /* ---------- source plates ----------
-   Each draws a part as a filled black elevation on a transparent canvas.
+   Each draws a subject as a filled black elevation on a transparent canvas.
    Holes are cut with destination-out rather than hand-authored even-odd
-   winding — a bore is a hole, so punch one. `p` is a normalised [0,1] shape
-   parameter from the part's own dimensions, so an M8x60 screens visibly
-   longer and fatter than an M2x8. */
+   winding — a hole is a hole, so punch one.
+
+   Two plates, and there is a reason it is only two: the hero has one
+   subject, the entry document, plus the ground it sits on. A rotating
+   catalogue of mechanical parts lived here briefly and was wrong — it made
+   the hero about the drawing technique instead of about the pass. */
 const HT_PLATES = {
-  screw(ctx, w, h, p){
-    const len = h * (0.42 + 0.46 * p), sh = w * (0.10 + 0.10 * p);
-    const hd = sh * 1.9, hh = h * (0.10 + 0.05 * p);
-    const cx = w / 2, top = (h - len - hh) / 2;
-    ctx.fillStyle = "#000";
-    ctx.fillRect(cx - hd / 2, top, hd, hh);                 // cap head
-    ctx.fillRect(cx - sh / 2, top + hh, sh, len);           // shank
-    // thread ticks read as a texture once screened
-    ctx.globalAlpha = 0.55;
-    for(let y = top + hh + sh * 0.5; y < top + hh + len - sh * 0.3; y += sh * 0.5){
-      ctx.fillRect(cx - sh / 2, y, sh, sh * 0.18);
-    }
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.beginPath();                                        // hex socket
-    const rr = hd * 0.26;
-    for(let i = 0; i < 6; i++){
-      const a = i * Math.PI / 3 - Math.PI / 6;
-      const x = cx + rr * Math.cos(a), y = top + hh / 2 + rr * Math.sin(a);
-      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-    }
-    ctx.closePath(); ctx.fill();
-    ctx.globalCompositeOperation = "source-over";
-  },
-
-  bearing(ctx, w, h, p){
-    const R = Math.min(w, h) * (0.30 + 0.14 * p), cx = w / 2, cy = h / 2;
-    ctx.fillStyle = "#000";
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.beginPath(); ctx.arc(cx, cy, R * (0.36 + 0.10 * p), 0, Math.PI * 2); ctx.fill();
-    // ball track: a ring of holes, not a drawn circle
-    const n = 9 + Math.round(4 * p), br = R * 0.72;
-    for(let i = 0; i < n; i++){
-      const a = i * Math.PI * 2 / n;
-      ctx.beginPath();
-      ctx.arc(cx + br * Math.cos(a), cy + br * Math.sin(a), R * 0.115, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalCompositeOperation = "source-over";
-  },
-
-  rotor(ctx, w, h, p){
-    const R = Math.min(w, h) * (0.28 + 0.15 * p), cx = w / 2, cy = h / 2;
-    const teeth = 8 + Math.round(8 * p);
-    ctx.fillStyle = "#000";
-    ctx.beginPath();
-    for(let i = 0; i < teeth * 2; i++){
-      const a = i * Math.PI / teeth;
-      const rr = i % 2 ? R * 0.80 : R;
-      const x = cx + rr * Math.cos(a), y = cy + rr * Math.sin(a);
-      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-    }
-    ctx.closePath(); ctx.fill();
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.beginPath(); ctx.arc(cx, cy, R * 0.20, 0, Math.PI * 2); ctx.fill();   // shaft bore
-    ctx.fillRect(cx - R * 0.06, cy - R * 0.26, R * 0.12, R * 0.12);           // keyway
-    ctx.globalCompositeOperation = "source-over";
-  },
-
-  extrusion(ctx, w, h, p){
-    const s = Math.min(w, h) * (0.44 + 0.18 * p), cx = w / 2, cy = h / 2;
-    const x0 = cx - s / 2, y0 = cy - s / 2;
-    ctx.fillStyle = "#000";
-    ctx.fillRect(x0, y0, s, s);
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.beginPath(); ctx.arc(cx, cy, s * 0.11, 0, Math.PI * 2); ctx.fill();   // centre bore
-    const sl = s * 0.17, d = s * 0.30;                                        // four V-slots
-    ctx.fillRect(cx - sl / 2, y0 - 1, sl, d);
-    ctx.fillRect(cx - sl / 2, y0 + s - d + 1, sl, d);
-    ctx.fillRect(x0 - 1, cy - sl / 2, d, sl);
-    ctx.fillRect(x0 + s - d + 1, cy - sl / 2, d, sl);
-    ctx.globalCompositeOperation = "source-over";
-  },
-
-  dip8(ctx, w, h, p){
-    const bw = w * (0.30 + 0.10 * p), bh = h * (0.34 + 0.14 * p);
-    const cx = w / 2, cy = h / 2, x0 = cx - bw / 2, y0 = cy - bh / 2;
-    ctx.fillStyle = "#000";
-    ctx.fillRect(x0, y0, bw, bh);
-    const lw = bw * 0.16, lh = bh * 0.14;                                     // two rows of legs
-    for(let i = 0; i < 4; i++){
-      const y = y0 + bh * (0.16 + i * 0.23);
-      ctx.fillRect(x0 - lw, y, lw, lh);
-      ctx.fillRect(x0 + bw, y, lw, lh);
-    }
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.beginPath();                                                          // pin-1 notch
-    ctx.arc(x0 + bw / 2, y0, bw * 0.15, 0, Math.PI);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(x0 + bw * 0.22, y0 + bh * 0.20, bw * 0.07, 0, Math.PI * 2);       // pin-1 dot
-    ctx.fill();
-    ctx.globalCompositeOperation = "source-over";
-  },
-
   /* The entry document, as an elevation rather than a screened render.
      Screening the real 1080x1350 pass does not work: at the pitch the dot
      cap allows it is about 60 dots across, and a card built from small type
@@ -2368,8 +2223,11 @@ const HT_PLATES = {
      Drawn, it screens cleanly and still says "pass" — DESIGN.md calls the
      perforation and stub the system's one distinctive silhouette. */
   pass(ctx, w, h, p){
-    // sized off the height: the pass is portrait, so height is what runs out
-    const ch = h * (0.52 + 0.16 * p), cw = ch / 1.25;
+    /* Sized off the height — the pass is portrait, so height is what runs
+       out. The ceiling is geometric: a 4:5 card centred in a circle fits
+       until its height reaches 0.78 of the frame, and the disc's subject is
+       nudged down off-centre, so it has to stay under that. */
+    const ch = h * (0.60 + 0.10 * p), cw = ch / 1.25;
     const x0 = (w - cw) / 2, y0 = (h - ch) / 2, r = cw * 0.05;
     ctx.fillStyle = "#000";
     ctx.beginPath();
@@ -2420,26 +2278,6 @@ const HT_PLATES = {
     g.addColorStop(1,    "rgba(0,0,0,0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
-  },
-
-  propeller(ctx, w, h, p){
-    const R = Math.min(w, h) * (0.30 + 0.16 * p), cx = w / 2, cy = h / 2;
-    ctx.fillStyle = "#000";
-    for(let i = 0; i < 3; i++){
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(i * Math.PI * 2 / 3);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(R * 0.55, -R * 0.34, R, -R * 0.06);
-      ctx.quadraticCurveTo(R * 0.62, R * 0.16, 0, R * 0.12);
-      ctx.closePath(); ctx.fill();
-      ctx.restore();
-    }
-    ctx.beginPath(); ctx.arc(cx, cy, R * 0.20, 0, Math.PI * 2); ctx.fill();   // hub
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.beginPath(); ctx.arc(cx, cy, R * 0.075, 0, Math.PI * 2); ctx.fill();  // shaft hole
-    ctx.globalCompositeOperation = "source-over";
   },
 };
 
@@ -2726,25 +2564,7 @@ function htScreen(canvas, opts){
    has no business on the LCP path — the wordmark is the LCP element — so this
    runs only once the entrance has committed. The slat reveal covers the
    arrival, which is what the reference does too: its subject lands ~0.6s in. */
-/* The rotation. The pass leads — the product before the catalogue — and
-   takes the photograph path (auto-levels + ink limit) rather than the drawn
-   plate path. */
-const HT_SUBJECTS = [
-  { plate:"pass",      param:0.60, dwell:7200, zoom:1.00, drawer:"00", category:"ENTRY DOCUMENTS",     designation:"Builder pass, 1080x1350", standard:"#FrameInGoa" },
-  { plate:"screw",     param:0.62, zoom:1.00, drawer:"01", category:"FASTENERS",           designation:"Socket head cap M8x60",   standard:"ISO 4762" },
-  { plate:"bearing",   param:0.55, zoom:1.02, drawer:"02", category:"ROTATING ELEMENTS",   designation:"Deep groove 608-2RS",     standard:"8 MM BORE" },
-  { plate:"rotor",     param:0.48, zoom:1.00, drawer:"02", category:"ROTATING ELEMENTS",   designation:"Stepper rotor, 12 pole",  standard:"1.8 DEG STEP" },
-  { plate:"extrusion", param:0.50, zoom:1.04, drawer:"04", category:"FRAME",               designation:"V-slot 2020 extrusion",   standard:"6 MM SLOT" },
-  { plate:"dip8",      param:0.52, zoom:1.00, drawer:"03", category:"ELECTRONIC COMPONENTS", designation:"DIP-8 through-hole",    standard:"2.54 MM PITCH" },
-  { plate:"propeller", param:0.58, zoom:1.00, drawer:"05", category:"AERO",                designation:"Tri-blade 5x4.5",         standard:"5 IN DIA" },
-];
-/* The pass holds twice as long as a part. It is the product; the catalogue
-   is scenery, and an even rotation gave the thing being sold one seventh of
-   the hero. */
-const HT_DWELL = 3600;
-const htDwell = (s) => s.dwell || HT_DWELL;
-
-let htHero = null, htIndex = 0, htTimer = 0;
+let htHero = null;
 
 /* The hero's ground, screened. Ink is gold and lime, not the disc's dark
    pair: a dot screen is only as legible as its ink against the paper, and
@@ -2781,69 +2601,14 @@ function heroSubject(){
   canvas.className = "h-plate";
   disc.replaceChildren(canvas);
 
-  htHero = htScreen(canvas, { cell:5, sigma:132, offsetY:0.12 });
+  htHero = htScreen(canvas, { cell:5, sigma:132, offsetY:0.05 });
   if(!htHero.measure()) return;
 
-  buildScale();
-  htShow(0, true);
-  if(!REDUCED){
-    disc.classList.add("lit");
-    htSchedule();
-    // A rotation nobody can see is wasted battery.
-    document.addEventListener("visibilitychange", () => {
-      clearTimeout(htTimer);
-      if(document.visibilityState === "visible") htSchedule();
-    });
-  }
-}
-
-/* htScreen also accepts { image } and puts it through the photograph path —
-   auto-levels then ink limit. Nothing in the rotation uses it today: the
-   only photograph to hand is the rendered pass, and that is drawn instead
-   for the reason given on the `pass` plate. */
-function htSubjectFor(s){
-  return { plate:s.plate, param:s.param, zoom:s.zoom };
-}
-
-function htShow(i, instant){
-  if(!htHero) return;
-  htIndex = (i + HT_SUBJECTS.length) % HT_SUBJECTS.length;
-  const s = HT_SUBJECTS[htIndex];
-  htHero.show(htSubjectFor(s), instant);
-
-  const a = $(".h-rec-a"), b = $(".h-rec-b");
-  if(a){
-    $(".h-rec-drawer", a).textContent = `Drawer ${s.drawer} · ${s.category}`;
-    $(".h-rec-name",   a).textContent = s.designation;
-    // re-key the line so it replays its fade-and-rise on every change
-    a.classList.remove("turn");
-    void a.offsetWidth;
-    if(!REDUCED) a.classList.add("turn");
-  }
-  if(b) b.textContent = s.standard;
-
-  $$(".h-scale button").forEach((el, n) => {
-    el.setAttribute("aria-current", n === htIndex ? "true" : "false");
-  });
-}
-
-function htSchedule(){
-  clearTimeout(htTimer);
-  htTimer = setTimeout(() => { htShow(htIndex + 1); htSchedule(); },
-                       htDwell(HT_SUBJECTS[htIndex]));
-}
-
-function buildScale(){
-  const wrap = $(".h-scale");
-  if(!wrap) return;
-  wrap.replaceChildren(...HT_SUBJECTS.map((s, i) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.setAttribute("aria-label", `Show ${s.designation}`);
-    b.setAttribute("aria-current", i === 0 ? "true" : "false");
-    b.addEventListener("click", () => { htShow(i); if(!REDUCED) htSchedule(); });
-    return b;
-  }));
+  // One subject: the entry document. No rotation, no scale, no record line —
+  // htScreen's transition machinery is still there and still correct, it
+  // simply has nothing to switch to.
+  htHero.show({ plate:"pass", param:0.62 }, true);
+  if(!REDUCED) disc.classList.add("lit");
 }
 
 /* Fonts change the pass metrics, so wait for them when we can — but never

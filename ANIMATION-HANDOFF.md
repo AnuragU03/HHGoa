@@ -123,14 +123,17 @@ Accessibility: splitting destroys the accessible name. Set `aria-label="Hacker G
 `docs/superpowers/plans/2026-08-09-hero-disc-subject.md`.
 
 At ≥1080px the hero is one centred column: wordmark, info bar, then a solid
-gold disc carrying a **live-rendered builder pass**, feature chips on a single
-line, and the paragraph pushed to the foot by an auto margin. The disc rises
+gold disc carrying the **screened entry document**, feature chips on a single
+line, then the paragraph. The whole group is centred; nothing is pinned to
+the floor of the hero, because an auto margin there opens a 200px hole on a
+1080px-tall screen. The disc rises
 behind the bar on a negative margin so it tucks under the wordmark. `.h-row`
 is `display:contents` at every width, so `order` alone does the rearranging
 and the layout below 1080px is untouched.
 
-The subject is a real pass from `renderPass()`, not stock art — the hero
-demonstrates the product and ships no new asset.
+The subject is the pass silhouette, drawn and screened — see § A3. Not stock
+art, and not the rendered card: the hero demonstrates the product and ships
+no new asset.
 
 **`--disc-rise` stops at the wordmark's baseline and must not cross it.** The
 wordmark and the disc are both gold: any letterform that laps onto the ink
@@ -141,7 +144,7 @@ just moving the disc.
 | Layer | From | To | Timing |
 |---|---|---|---|
 | `.h-disc.lit` | `scale(.8)`, opacity 0 | rest | 620ms `--ease-snap` |
-| `.h-disc.lit .h-pass` | slats closed | open | 780ms `--ease-out`, +160ms |
+| `.h-disc.lit .h-plate` | slats closed | open | 780ms `--ease-out`, +160ms |
 
 Things that will bite whoever touches this next:
 
@@ -227,17 +230,26 @@ Things that already went wrong here:
   fires throughout a scroll, which would repaint a full-bleed canvas on
   every scroll frame for a magnifier nobody can aim.
 
+- **One subject, the entry document.** A rotating catalogue of six mechanical parts (screw, bearing, rotor, extrusion, DIP-8, propeller) lived here briefly and was removed: it made the hero about the drawing technique instead of about the pass. The record line and scale bars went with it.
 - **The pass is a drawn plate, not a screened render.** Screening the real
   1080×1350 canvas does not work: at the pitch the dot cap allows it is about
   60 dots across, and a card built from small type collapses into a grey
   slab. Raising the resolution enough to hold the type is exactly what the
   cap exists to prevent. The `pass` plate draws the silhouette instead —
   photo well, ruled name block, perforation, barcode and QR stub.
-- **Subjects can carry their own `dwell`.** The pass holds 7200ms against a
-  part's 3600ms; it is the product and the catalogue is scenery, and an even
-  rotation gave the thing being sold one seventh of the hero.
 - **Disc subjects are nudged down by `offsetY`.** The top of the disc sits
   behind the info bar, so a centred subject is half-hidden.
+- **The plate canvas needs explicit `width:100%; height:100%`, not just
+  `inset:0`.** A canvas is a replaced element, so `width:auto` under `inset:0`
+  resolves to its *intrinsic* size — which is whatever `htScreen` last wrote
+  to the width attribute. That is a feedback loop, and it settled at 283×142
+  inside a 340×340 disc. Before that, a stale `padding-bottom` on the disc
+  letterboxed it to 340×261. Both squash the source plate silently; nothing
+  errors. `npm run probe` now asserts canvas and disc are the same size.
+- **A card's size in the disc has a geometric ceiling.** A 4:5 card centred in
+  a circle fits until its height reaches 0.78 of the frame; past that the
+  corners clip. With `offsetY` moving it off-centre, the usable ceiling is
+  lower still.
 
 `htScreen` still accepts `{ image }` and puts it through the photograph path
 (auto-levels, then ink limit). Nothing in the rotation uses it — the only
@@ -423,7 +435,7 @@ CDN must be `cdnjs.cloudflare.com` or `cdn.jsdelivr.net`, loaded `defer`, and th
 
 ```bash
 npm test       # render harness — must stay 22/22 (animation JS below the RENDER LOOP marker)
-npm run probe  # scroll + interaction probe — must stay 33/33
+npm run probe  # scroll + interaction probe — must stay 32/32
 ```
 
 The probe runs four Chrome passes: scroll state at 1280 and 390, a

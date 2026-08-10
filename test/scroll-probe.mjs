@@ -237,14 +237,13 @@ const INTERACT = `(async function(){
   // offsetWidth: the disc is still scaling in, and a rect would measure the
   // animation rather than the layout.
   out.heroPlateW   = plate ? plate.offsetWidth : 0;
-  out.scaleBars    = document.querySelectorAll(".h-scale button").length;
-  out.recordText   = (document.querySelector(".h-rec-name") || {}).textContent || "";
-  out.recordStd    = (document.querySelector(".h-rec-b") || {}).textContent || "";
-  out.currentBars  = [...document.querySelectorAll(".h-scale button")]
-                       .filter(b => b.getAttribute("aria-current") === "true").length;
-  out.barsLabelled = [...document.querySelectorAll(".h-scale button")]
-                       .every(b => (b.getAttribute("aria-label") || "").startsWith("Show "));
   out.plateHidden  = document.querySelector(".h-disc").getAttribute("aria-hidden") === "true";
+  // The canvas must fill its disc. A replaced element under inset:0 falls back
+  // to its intrinsic size, which left it letterboxed and squashed the plate.
+  const dsc = document.querySelector(".h-disc");
+  out.discBox  = dsc ? [Math.round(dsc.getBoundingClientRect().width), Math.round(dsc.getBoundingClientRect().height)] : [0,0];
+  out.plateBox = plate ? [Math.round(plate.getBoundingClientRect().width), Math.round(plate.getBoundingClientRect().height)] : [0,0];
+  out.catalogueGone = !document.querySelector(".h-scale, .h-record, .h-plateinfo");
 
   // The screen must not hold an always-on rAF. Let the transition finish,
   // then watch the paint counter across a quiet window that is deliberately
@@ -272,12 +271,6 @@ const INTERACT = `(async function(){
   await wait(500);
   out.loupePaints = (window.__htPaints ? window.__htPaints() : 0) - pl0;
 
-  /* --- the rotation advances and re-keys the record line --- */
-  const first = out.recordText;
-  document.querySelectorAll(".h-scale button")[3].click();
-  await wait(900);
-  out.recordAfterClick = (document.querySelector(".h-rec-name") || {}).textContent || "";
-  out.recordChanged = out.recordAfterClick !== first;
 
   /* --- E: open, focus, exit --- */
   document.querySelector("#heroCta").focus();
@@ -620,12 +613,17 @@ check("the halftone loop stops when nothing is moving", () => {
   return "0 repaints while idle";
 });
 
-check("the rotation scale is complete, labelled and single-current", () => {
-  assert(acts.scaleBars === 7, `${acts.scaleBars} scale bars, expected 7`);
-  assert(acts.currentBars === 1, `${acts.currentBars} bars marked aria-current, expected exactly 1`);
-  assert(acts.barsLabelled, "a scale bar is missing its `Show <designation>` label");
+check("the disc holds one subject and fills its canvas", () => {
   assert(acts.plateHidden, ".h-disc is not aria-hidden — the canvas is decoration");
-  return `${acts.scaleBars} bars, one current, canvas hidden from AT`;
+  assert(acts.catalogueGone,
+    "the rotating catalogue UI is still in the DOM — .h-scale/.h-record should be gone");
+  // A canvas is a replaced element: under inset:0 with width:auto it falls
+  // back to its intrinsic size and sits letterboxed, which squashes the
+  // source plate without any error anywhere.
+  assert(acts.plateBox[0] === acts.discBox[0] && acts.plateBox[1] === acts.discBox[1],
+    `canvas is ${acts.plateBox.join("x")} inside a ${acts.discBox.join("x")} disc — ` +
+    `letterboxed, so the plate is drawn squashed`);
+  return `one subject, canvas ${acts.plateBox.join("x")} filling the disc`;
 });
 
 check("the hero ground is screened and stays out of the pointer's way", () => {
@@ -637,14 +635,6 @@ check("the hero ground is screened and stays out of the pointer's way", () => {
   assert(acts.ctaHit, "#heroCta is not the top element at its own centre — something covers it");
   assert(acts.loupePaints > 0, "moving the pointer over the hero repainted nothing — no loupe");
   return `screened, pointer-events none, ${acts.loupePaints} loupe repaints`;
-});
-
-check("choosing a subject re-screens and re-keys the record line", () => {
-  assert(acts.recordText, "the record line is empty");
-  assert(acts.recordStd, "the record line has no standard");
-  assert(acts.recordChanged,
-    `record line still reads "${acts.recordAfterClick}" after choosing another subject`);
-  return `"${acts.recordText}" -> "${acts.recordAfterClick}"`;
 });
 
 check("reduced motion shows the plate with no slat and no disc entrance", () => {
