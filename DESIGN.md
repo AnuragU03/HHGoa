@@ -162,7 +162,7 @@ A bottle-green field with three loud inks on it, and a near-black instrument sur
 
 **The One-World Rule.** The hero and the generator are the same surface. The app was a near-black terminal (#0B0B0F ground, #14141B panels, an orange primary) bolted onto a green hero — two products in one page, and the seam was the first thing anyone noticed. The app ground is now a green deeper than the hero's darkest stop, so the panel still reads as a separate plane when it hinges up, and the primary action is the hero's yellow. No colour appears in the app that does not appear in the hero.
 
-**The Tinted-Dim Rule.** Secondary text is tinted from the surface it sits on, never grey. The old greys were chosen against near-black; on the green panel they measured 3.8:1 and 3.0:1.  and  are green-tinted and measure 5.6:1 and 4.7:1 on the panel's lighter stop.
+**The Tinted-Dim Rule.** Secondary text is tinted from the surface it sits on, never grey. The old greys were chosen against near-black; on the green panel they measured 3.8:1 and 3.0:1. `label-dim` and `label-dimmest` are green-tinted and measure 5.6:1 and 4.7:1 on the panel's lighter stop.
 
 **The Band Rule.** Bright colour lives in solid bands, never in the gradient. The hero gradient stays green the entire way down. An earlier revision faded it toward lime, which put body copy on a mid-tone and dropped it to 3.7:1 — so the bright colour moved into the flat footer band, where dark text sits on it at 6.2:1. Any future warmth goes into a band, not a fade.
 
