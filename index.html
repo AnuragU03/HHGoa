@@ -2227,6 +2227,40 @@ function htDraw(ctx, lat, cov, pitch, colour, k, shadowOnly){
    subject, the entry document, plus the ground it sits on. A rotating
    catalogue of mechanical parts lived here briefly and was wrong — it made
    the hero about the drawing technique instead of about the pass. */
+/* A palm, drawn as a curved trunk and a fan of fronds. `dir` mirrors it so a
+   pair leaning away from each other reads as two trees rather than a stamp
+   used twice. */
+function palm(ctx, x, baseY, size, dir){
+  const H = size * 1.9;
+  ctx.save();
+  ctx.translate(x, baseY);
+  ctx.scale(dir, 1);
+
+  ctx.beginPath();                                    // trunk, leaning outward
+  ctx.moveTo(-size * 0.045, 0);
+  ctx.quadraticCurveTo(-size * 0.16, -H * 0.55, -size * 0.30, -H);
+  ctx.lineTo(-size * 0.20, -H);
+  ctx.quadraticCurveTo(-size * 0.06, -H * 0.55, size * 0.045, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  for(let i = 0; i < 6; i++){                         // fronds
+    const a = -Math.PI * 0.92 + i * Math.PI * 0.30;
+    const len = size * (0.62 + 0.20 * Math.sin(i * 1.7));
+    ctx.save();
+    ctx.translate(-size * 0.25, -H);
+    ctx.rotate(a);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(len * 0.55, -size * 0.20, len, size * 0.02);
+    ctx.quadraticCurveTo(len * 0.55, size * 0.10, 0, size * 0.055);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 const HT_PLATES = {
   /* The entry document, as an elevation rather than a screened render.
      Screening the real 1080x1350 pass does not work: at the pitch the dot
@@ -2276,6 +2310,72 @@ const HT_PLATES = {
      paper at the edges, with a second rise along the bottom where the lime
      band used to sit. Screened, this is a real halftone rather than a
      tiled gradient, and the loupe has something to magnify. */
+  /* The Goa scene, drawn rather than borrowed. The official hero puts a
+     rising sun over water with palms either side; our hero already had a
+     gold disc holding the pass. Two circles side by side read as a mistake,
+     so they are one thing: the rays radiate from the disc, the water sits
+     under it, and the pass lives inside the sun.
+
+     `s` carries the disc's measured centre and radius in canvas units, so
+     the rays actually meet the disc instead of approximately pointing at it. */
+  goa(ctx, w, h, p, s){
+    const cx = s.x, cy = s.y, R = s.r;
+    ctx.fillStyle = "#000";
+
+    /* Everything here is drawn at a fraction of full ink. This is a ground,
+       not a subject: at coverage 1 the lattice returns dots that touch, and
+       the hero fills in solid under its own text. BASE is the ceiling and
+       every shape takes a fraction of it. */
+    const BASE = 0.20;
+    const horizon = cy + R * 0.66;
+
+    // The ambient field still sits under the scene. Losing it made the ground
+    // flat and took the halftone texture out of everywhere the scene is not.
+    const amb = ctx.createRadialGradient(cx, cy * 0.72, 0, cx, cy * 0.72, Math.max(w, h) * 0.72);
+    amb.addColorStop(0,    "rgba(0,0,0,0.052)");
+    amb.addColorStop(0.45, "rgba(0,0,0,0.028)");
+    amb.addColorStop(1,    "rgba(0,0,0,0)");
+    ctx.fillStyle = amb;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#000";
+
+    // rays, upper half only — a rising sun has nothing above the water below it
+    for(let i = 0; i < 20; i++){
+      const a = -Math.PI + i * Math.PI / 19;
+      const inner = R * 1.14, len = R * (0.11 + 0.20 * Math.abs(Math.sin(a)));
+      const lw = Math.max(1, R * 0.03);
+      ctx.globalAlpha = BASE * 1.35;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(a + Math.PI / 2);
+      ctx.fillRect(-lw / 2, -inner - len, lw, len);
+      ctx.restore();
+    }
+
+    // the sun's reflection, breaking into bands as it runs away from the sun
+    for(let i = 0; i < 7; i++){
+      const t = i / 6;
+      const y = horizon + R * (0.14 + t * 0.80);
+      const halfW = R * (0.74 - t * 0.34) * (1 - 0.26 * Math.sin(t * 9));
+      const bh = Math.max(1.5, R * (0.05 - t * 0.026));
+      ctx.globalAlpha = BASE * (0.95 - t * 0.55);
+      ctx.fillRect(cx - halfW, y, halfW * 2, bh);
+    }
+
+    ctx.globalAlpha = BASE * 0.45;                    // sea line
+    ctx.fillRect(0, horizon, w, Math.max(1, R * 0.02));
+
+    /* Palms are sized off the canvas, not off the sun, and stand on the
+       bottom edge. Sized off R they grew to the sun's own diameter and
+       walked straight up through the wordmark. */
+    ctx.globalAlpha = BASE;
+    palm(ctx, w * 0.055, h * 1.02, h * 0.20,  1);
+    palm(ctx, w * 0.945, h * 1.02, h * 0.22, -1);
+    palm(ctx, w * 0.165, h * 1.06, h * 0.13,  1);
+    palm(ctx, w * 0.845, h * 1.06, h * 0.14, -1);
+    ctx.globalAlpha = 1;
+  },
+
   field(ctx, w, h){
     /* Coverage here is TINY. The CSS field this replaces is a 1.4px dot on a
        15px grid — about 3% ink. At the pitch a full-viewport canvas gets,
@@ -2440,7 +2540,7 @@ function htScreen(canvas, opts){
     if(sub.image){
       htFromImage(sctx, sub.image, src.width, src.height);
     }else{
-      HT_PLATES[sub.plate](sctx, src.width, src.height, sub.param ?? 0.5);
+      HT_PLATES[sub.plate](sctx, src.width, src.height, sub.param ?? 0.5, sub.sun);
       sctx.setTransform(1, 0, 0, 1, 0, 0);
       // A plate that is already a gradient has its own modelling and does
       // not want a raking light on top.
@@ -2583,6 +2683,28 @@ let htHero = null;
 /* The hero's ground, screened. Ink is gold and lime, not the disc's dark
    pair: a dot screen is only as legible as its ink against the paper, and
    the paper here is deep green. */
+/* The scene needs the disc's real position, and the source plate is drawn in
+   its own ~300px space, so the disc's box is converted into that space rather
+   than guessed. Below 1080px there is no disc, and then it is the plain
+   graduated field with no sun — a scene with rays pointing at nothing would
+   be worse than no scene. */
+function fieldSubject(){
+  const hero = $("#hero"), disc = $(".h-disc");
+  if(!hero || !disc || !disc.offsetParent) return { plate:"field", rake:false };
+
+  const hr = hero.getBoundingClientRect(), dr = disc.getBoundingClientRect();
+  const long = Math.max(hr.width, hr.height);
+  const k = HT_SRC / long;                       // canvas units per CSS pixel
+  return {
+    plate:"goa", rake:false,
+    sun:{
+      x:(dr.left - hr.left + dr.width / 2) * k,
+      y:(dr.top  - hr.top  + dr.height / 2) * k,
+      r:(dr.width / 2) * k,
+    },
+  };
+}
+
 function heroField(){
   const canvas = $(".h-field");
   if(!canvas) return;
@@ -2591,7 +2713,7 @@ function heroField(){
     black: "#FFD400", spot: "#8FBB2C",
   });
   if(!field.measure()) return;
-  field.show({ plate:"field", rake:false }, true);
+  field.show(fieldSubject(), true);
   $("#hero").classList.add("screened");
 
   // A loupe is a mouse affordance. On touch, pointermove fires throughout a
@@ -2602,6 +2724,15 @@ function heroField(){
     hero.addEventListener("pointermove", e => field.pointer(e.clientX, e.clientY));
     hero.addEventListener("pointerleave", () => field.leave());
   }
+
+  // htScreen's own resize re-rasterises the stored subject, which still holds
+  // the old sun coordinates — the rays would end up pointing beside the disc.
+  // Re-derive them from the new layout instead.
+  let rt = 0;
+  addEventListener("resize", () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { field.measure(); field.show(fieldSubject(), true); }, 160);
+  });
 }
 
 function heroSubject(){
