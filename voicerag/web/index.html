@@ -534,13 +534,12 @@ footer .sep{flex:1}
 /* -- drawn beach, behind Task 1's halftone field ------------------------- */
 .h-par{position:absolute; inset:0; pointer-events:none; z-index:0; overflow:hidden}
 .h-par > *{position:absolute; left:0; right:0; will-change:transform}
-.h-sun{
-  top:auto; bottom:26%; left:auto; right:8%; width:min(20vw,176px); aspect-ratio:1;
-  border-radius:50%; background:var(--sun); opacity:.92;
-}
-@media (max-width:900px){ .h-sun{display:none} }
+
+
 .h-sea{bottom:0; height:min(38%,320px); width:100%}
 .h-dune{bottom:0; height:clamp(70px,11vh,120px); width:100%}
+.h-field{z-index:1}
+.h-par{z-index:0}
 #hero > .h-nav, #hero > .h-body, #hero > .h-foot{position:relative; z-index:2}
 
 /* -- clip-path line-reveal curtain --------------------------------------- */
@@ -600,8 +599,11 @@ footer .sep{flex:1}
 </div>
 
 <section id="hero">
+  <!-- The screened ground, painted. Decoration, pointer-events:none.
+       #hero::before carries a flat CSS dot field until this paints and for
+       anyone without JS; #hero.screened turns that fallback off. -->
+  <canvas class="h-field" aria-hidden="true"></canvas>
   <div class="h-par" id="par" aria-hidden="true">
-    <div class="h-sun" data-rate="0.10"></div>
     <svg class="h-sea" data-rate="0.24" viewBox="0 0 1440 300" preserveAspectRatio="none">
       <path fill="#053E27" d="M0 44c176-22 274 10 436 10s268-28 430-28 262 25 396 18 178-12 178-12v268H0z"/>
       <path fill="#04301E" d="M0 116c150 15 286-9 448-9s258 22 420 22 250-19 384-14 188 9 188 9v176H0z"/>
@@ -1131,6 +1133,655 @@ health();
     setTimeout(() => document.getElementById("q")?.focus({preventScroll:true}), 520);
   });
 })();
+
+
+/* ==================================================================== HALFTONE
+   Ported verbatim from Task 1 (repo root index.html). This is the painted
+   screen that makes Task 1's hero look the way it does: dot area proportional
+   to ink coverage, radius as its square root, gold and lime plates on deep
+   green. The CSS dot grid it replaces is only the fallback.
+   Task 1's .h-disc does not exist here, so fieldSubject takes its narrow
+   branch and the sun rises from the bottom edge -- which is also where this
+   page's drawn sea meets it. */
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* Task 1's goa plate screens four of these into the dot field. Dropping them
+   is what made this page's background read as a flat grid next to Task 1's --
+   the palms are IN the halftone, not on top of it. */
+function palm(ctx, x, baseY, size, dir){
+  const H = size * 2.1;
+  ctx.save();
+  ctx.translate(x, baseY);
+  ctx.scale(dir, 1);
+
+  // 1. Trunk (Leaning organic curve with natural taper)
+  ctx.beginPath();
+  ctx.moveTo(-size * 0.05, 0);
+  ctx.bezierCurveTo(-size * 0.08, -H * 0.35, -size * 0.22, -H * 0.70, -size * 0.32, -H);
+  ctx.lineTo(-size * 0.22, -H);
+  ctx.bezierCurveTo(-size * 0.12, -H * 0.70, -size * 0.02, -H * 0.35, size * 0.05, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  const crownX = -size * 0.27, crownY = -H;
+
+  // 2. Coconuts cluster at crown
+  ctx.beginPath();
+  ctx.arc(crownX - size * 0.04, crownY + size * 0.06, size * 0.04, 0, Math.PI * 2);
+  ctx.arc(crownX + size * 0.02, crownY + size * 0.08, size * 0.038, 0, Math.PI * 2);
+  ctx.arc(crownX - size * 0.01, crownY + size * 0.11, size * 0.035, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 3. Layered Arching Fronds (8 fronds with feather curves)
+  for(let i = 0; i < 8; i++){
+    const a = -Math.PI * 0.95 + i * Math.PI * 0.26;
+    const len = size * (0.68 + 0.22 * Math.sin(i * 1.5));
+    ctx.save();
+    ctx.translate(crownX, crownY);
+    ctx.rotate(a);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(len * 0.50, -size * 0.24, len, size * 0.05);
+    ctx.quadraticCurveTo(len * 0.58, size * 0.12, 0, size * 0.06);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/* Realistic & Artful Beach Scene: Multi-ridge mountains, glowing sunburst halo,
+   tapered solar rays, shimmering water reflection, wave crests, sand shoreline,
+   beach shacks & cabins, surfboards, umbrellas, and sweeping coconut palms. */
+/* =====================================================================
+   HALFTONE SCREEN
+
+   Every image in the hero is printed, not photographed. A source plate is
+   rasterised once to a small offscreen canvas, then re-screened as a
+   two-colour dot lattice: black at 45deg, spot at 15deg — the angles a real
+   two-colour job uses so the rosette does not moire.
+
+   Spec: docs/superpowers/plans/2026-08-09-halftone-screen.md
+   ===================================================================== */
+
+/* Canvas colours are literal hex on purpose: CSS custom properties do not
+   reach a 2D context. If --ink-goa or --magenta move, re-plate these by hand. */
+const HT_BLACK = "#08331F";
+const HT_SPOT  = "#E8286B";
+
+/* Dot AREA is proportional to ink coverage, so the radius goes as the square
+   root of it. Feeding coverage in directly is the classic mistake — it reads
+   as a scatter plot rather than a print. */
+const HT_K_BLACK = 0.53;
+const HT_K_SPOT  = 0.46;   // the spot plate prints slightly finer
+const HT_MAX_DOTS = 4600;
+
+/* Paint counter. The loop must run only while something is live and stop
+   itself otherwise; without a counter that rule cannot be checked from
+   outside, and an always-on rAF is invisible until a battery complaint. */
+let HT_PAINTS = 0;
+window.__htPaints = () => HT_PAINTS;
+
+/* A lattice is a (u,v) grid rotated by `deg`, walked across the box diagonal
+   so the rotated grid still covers the corners, then culled to the canvas
+   plus one pitch of margin. */
+function htLattice(w, h, pitch, deg){
+  const a = deg * Math.PI / 180;
+  const ca = Math.cos(a), sa = Math.sin(a);
+  const n = Math.ceil(Math.hypot(w, h) / pitch / 2) + 2;
+  const cx = w / 2, cy = h / 2;
+  const pts = [];
+  for(let i = -n; i <= n; i++){
+    for(let j = -n; j <= n; j++){
+      const u = i * pitch, v = j * pitch;
+      const x = cx + u * ca - v * sa;
+      const y = cy + u * sa + v * ca;
+      if(x < -pitch || x > w + pitch || y < -pitch || y > h + pitch) continue;
+      pts.push(x, y);
+    }
+  }
+  return Float32Array.from(pts);
+}
+
+function htPitch(w, h, cell){
+  return Math.max(cell, Math.sqrt(w * h / HT_MAX_DOTS));
+}
+
+/* One path, one fill, per plate. A fill() per dot is what turns a few
+   thousand arcs into a dropped frame. */
+function htDraw(ctx, lat, cov, pitch, colour, k, shadowOnly){
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  for(let i = 0; i < cov.length; i++){
+    let c = cov[i];
+    // The spot plate only prints in the shadows. That is what gives the dense
+    // centre its colour fringe while the edges stay pure black.
+    if(shadowOnly) c = c <= 0.5 ? 0 : (c - 0.5) / 0.5;
+    if(c <= 0.012) continue;
+    const r = pitch * k * Math.sqrt(c);
+    if(r < 0.22) continue;
+    const x = lat[i * 2], y = lat[i * 2 + 1];
+    ctx.moveTo(x + r, y);           // or the arc joins the previous subpath
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+  }
+  ctx.fill();
+}
+
+/* ---------- source plates ----------
+   Each draws a subject as a filled black elevation on a transparent canvas.
+   Holes are cut with destination-out rather than hand-authored even-odd
+   winding — a hole is a hole, so punch one.
+
+   Two plates, and there is a reason it is only two: the hero has one
+   subject, the entry document, plus the ground it sits on. A rotating
+   catalogue of mechanical parts lived here briefly and was wrong — it made
+   the hero about the drawing technique instead of about the pass. */
+const HT_PLATES = {
+  /* The entry document, as an elevation rather than a screened render.
+     Screening the real 1080x1350 pass does not work: at the pitch the dot
+     cap allows it is about 60 dots across, and a card built from small type
+     collapses into a grey slab. Raising the resolution enough to hold the
+     type is exactly what the cap exists to prevent.
+
+     Drawn, it screens cleanly and still says "pass" — DESIGN.md calls the
+     perforation and stub the system's one distinctive silhouette. */
+  pass(ctx, w, h, p){
+    /* Sized off the height — the pass is portrait, so height is what runs
+       out. The ceiling is geometric: a 4:5 card centred in a circle fits
+       until its height reaches 0.78 of the frame, and the disc's subject is
+       nudged down off-centre, so it has to stay under that. */
+    const ch = h * (0.60 + 0.10 * p), cw = ch / 1.25;
+    const x0 = (w - cw) / 2, y0 = (h - ch) / 2, r = cw * 0.05;
+    ctx.fillStyle = "#000";
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(x0, y0, cw, ch, r);
+    else ctx.rect(x0, y0, cw, ch);
+    ctx.fill();
+
+    ctx.globalCompositeOperation = "destination-out";
+    const pw = cw * 0.32;                                   // 1:1 photo well
+    ctx.fillRect(x0 + cw * 0.09, y0 + ch * 0.11, pw, pw);
+    for(let i = 0; i < 4; i++){                             // ruled name block
+      ctx.fillRect(x0 + cw * 0.48, y0 + ch * 0.13 + i * ch * 0.056, cw * 0.40, ch * 0.024);
+    }
+    const py = y0 + ch * 0.63;                              // perforation
+    for(let x = x0 + cw * 0.04; x < x0 + cw * 0.96; x += cw * 0.07){
+      ctx.fillRect(x, py, cw * 0.036, cw * 0.016);
+    }
+    for(let i = 0; i < 13; i++){                            // barcode in the stub
+      ctx.fillRect(x0 + cw * 0.10 + i * cw * 0.048, y0 + ch * 0.72, cw * 0.020, ch * 0.11);
+    }
+    ctx.fillRect(x0 + cw * 0.66, y0 + ch * 0.72, cw * 0.24, cw * 0.24);   // QR well
+    // side notches at the tear line
+    ctx.beginPath();
+    ctx.arc(x0,      py + cw * 0.008, cw * 0.05, 0, Math.PI * 2);
+    ctx.arc(x0 + cw, py + cw * 0.008, cw * 0.05, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+  },
+
+  /* The hero's own ground. Not an object — a soft field whose coverage
+     falls off the way the CSS mask it replaces did: dense high and centre,
+     paper at the edges, with a second rise along the bottom where the lime
+     band used to sit. Screened, this is a real halftone rather than a
+     tiled gradient, and the loupe has something to magnify. */
+  /* The Goa scene, drawn rather than borrowed. The official hero puts a
+     rising sun over water with palms either side; our hero already had a
+     gold disc holding the pass. Two circles side by side read as a mistake,
+     so they are one thing: the rays radiate from the disc, the water sits
+     under it, and the pass lives inside the sun.
+
+     `s` carries the disc's measured centre and radius in canvas units, so
+     the rays actually meet the disc instead of approximately pointing at it. */
+  goa(ctx, w, h, p, s){
+    const cx = s.x, cy = s.y, R = s.r;
+    ctx.fillStyle = "#000";
+
+    /* Everything here is drawn at a fraction of full ink. This is a ground,
+       not a subject: at coverage 1 the lattice returns dots that touch, and
+       the hero fills in solid under its own text. BASE is the ceiling and
+       every shape takes a fraction of it. */
+    const BASE = 0.20;
+    const horizon = cy + R * 0.66;
+
+    // The ambient field still sits under the scene. Losing it made the ground
+    // flat and took the halftone texture out of everywhere the scene is not.
+    const amb = ctx.createRadialGradient(cx, cy * 0.72, 0, cx, cy * 0.72, Math.max(w, h) * 0.72);
+    amb.addColorStop(0,    "rgba(0,0,0,0.052)");
+    amb.addColorStop(0.45, "rgba(0,0,0,0.028)");
+    amb.addColorStop(1,    "rgba(0,0,0,0)");
+    ctx.fillStyle = amb;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#000";
+
+    // rays, upper half only — a rising sun has nothing above the water below it
+    for(let i = 0; i < 20; i++){
+      const a = -Math.PI + i * Math.PI / 19;
+      const inner = R * 1.14, len = R * (0.11 + 0.20 * Math.abs(Math.sin(a)));
+      const lw = Math.max(1, R * 0.03);
+      ctx.globalAlpha = BASE * 1.35;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(a + Math.PI / 2);
+      ctx.fillRect(-lw / 2, -inner - len, lw, len);
+      ctx.restore();
+    }
+
+    // the sun's reflection, breaking into bands as it runs away from the sun
+    for(let i = 0; i < 7; i++){
+      const t = i / 6;
+      const y = horizon + R * (0.14 + t * 0.80);
+      const halfW = R * (0.74 - t * 0.34) * (1 - 0.26 * Math.sin(t * 9));
+      const bh = Math.max(1.5, R * (0.05 - t * 0.026));
+      ctx.globalAlpha = BASE * (0.95 - t * 0.55);
+      ctx.fillRect(cx - halfW, y, halfW * 2, bh);
+    }
+
+    ctx.globalAlpha = BASE * 0.45;                    // sea line
+    ctx.fillRect(0, horizon, w, Math.max(1, R * 0.02));
+
+    /* The sun's own body, but only where nothing else is drawing it. On wide
+       screens that circle is a real gold element holding the pass, and
+       screening a second one behind it would print a dotted ring around the
+       edge of a solid disc. */
+    if(s.body){
+      ctx.globalAlpha = 0.58;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    /* Palms are sized off the canvas, not off the sun, and stand on the
+       bottom edge. Sized off R they grew to the sun's own diameter and
+       walked straight up through the wordmark. */
+    /* Sized off the SHORT edge. Off height they are right in landscape and
+       nearly twice too big in portrait, where they grew up the sides and
+       straight through the paragraph. */
+    const t = Math.min(w, h);
+    ctx.globalAlpha = BASE;
+    palm(ctx, w * 0.055, h * 1.02, t * 0.20,  1);
+    palm(ctx, w * 0.945, h * 1.02, t * 0.22, -1);
+    palm(ctx, w * 0.165, h * 1.06, t * 0.13,  1);
+    palm(ctx, w * 0.845, h * 1.06, t * 0.14, -1);
+    ctx.globalAlpha = 1;
+  },
+
+  field(ctx, w, h){
+    /* Coverage here is TINY. The CSS field this replaces is a 1.4px dot on a
+       15px grid — about 3% ink. At the pitch a full-viewport canvas gets,
+       0.6 coverage produces 13px dots on a 16px grid: the hero fills in
+       solid and every word on it stops being readable. Peak 0.12 keeps the
+       dots at roughly 3px.
+
+       It also never reaches 0.5, so the spot plate correctly never fires —
+       a ground has no shadows. The lime lower band stays in CSS. */
+    const g = ctx.createRadialGradient(w * 0.5, h * 0.26, 0,
+                                       w * 0.5, h * 0.26, Math.max(w, h) * 0.62);
+    g.addColorStop(0,    "rgba(0,0,0,0.048)");
+    g.addColorStop(0.45, "rgba(0,0,0,0.026)");
+    g.addColorStop(1,    "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  },
+};
+
+/* ---------- rasterising a plate to sample from ----------
+   ~300px on the long edge is plenty: the lattice is far coarser than that,
+   and a bigger buffer only costs readback. */
+const HT_SRC = 300;
+
+function htSourceCanvas(w, h){
+  const long = Math.max(w, h);
+  const c = document.createElement("canvas");
+  c.width  = Math.max(8, Math.round(w / long * HT_SRC));
+  c.height = Math.max(8, Math.round(h / long * HT_SRC));
+  return c;
+}
+
+/* A drawn silhouette is binary — full ink or paper — so it screens as a
+   stencil and leaves the loupe nothing to work on: every cell is already 0
+   or 1. A raking light from the upper left gives the plate its modelling.
+
+   It MUST be destination-out. source-atop's output alpha is the backdrop's
+   alpha by definition, so a translucent gradient painted that way changes
+   colour and leaves the alpha channel — the only channel being sampled —
+   completely untouched. */
+function htRake(ctx, w, h){
+  if(Math.max(w, h) < 120) return;    // too few cells to carry a gradient
+  const g = ctx.createRadialGradient(w * 0.32, h * 0.24, 0,
+                                     w * 0.32, h * 0.24, Math.hypot(w, h));
+  g.addColorStop(0,    "rgba(0,0,0,0.52)");
+  g.addColorStop(0.45, "rgba(0,0,0,0.22)");
+  g.addColorStop(1,    "rgba(0,0,0,0)");
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = "source-over";
+}
+
+/* Photographs take a different path from drawings: two self-tuning
+   corrections, so no image ever needs a hand-tuned number. */
+function htFromImage(ctx, src, w, h){
+  // cover-fit
+  const s = Math.max(w / src.width, h / src.height);
+  const dw = src.width * s, dh = src.height * s;
+  ctx.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh);
+
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+
+  // Auto-levels: 256-bin luminance histogram, 2% clipped off each end, the
+  // rest stretched. Inverted — a dark subject prints dense.
+  const hist = new Uint32Array(256);
+  for(let i = 0; i < d.length; i += 4){
+    hist[(0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) | 0]++;
+  }
+  const total = d.length / 4, clip = total * 0.02;
+  let lo = 0, hi = 255, acc = 0;
+  for(let i = 0; i < 256; i++){ acc += hist[i]; if(acc > clip){ lo = i; break; } }
+  acc = 0;
+  for(let i = 255; i >= 0; i--){ acc += hist[i]; if(acc > clip){ hi = i; break; } }
+  const span = Math.max(1, hi - lo);
+
+  const cov = new Float32Array(total);
+  let mean = 0;
+  for(let i = 0, j = 0; i < d.length; i += 4, j++){
+    const l = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    const c = Math.min(1, Math.max(0, 1 - (l - lo) / span));
+    cov[j] = c;
+    mean += c;
+  }
+  mean /= total;
+
+  // Levelling fixes contrast, not density. Uncoated stock cannot take 74%
+  // coverage — the dots bridge and fill in solid. Carry the mean to 0.32.
+  if(mean > 0.001 && mean < 0.999){
+    const g = Math.min(3.2, Math.max(0.6, Math.log(0.32) / Math.log(mean)));
+    if(Math.abs(g - 1) >= 0.02){
+      for(let j = 0; j < cov.length; j++) cov[j] = Math.pow(cov[j], g);
+    }
+  }
+
+  // write back into alpha so sampling is uniform with the drawn path
+  for(let i = 0, j = 0; i < d.length; i += 4, j++){
+    d[i] = d[i + 1] = d[i + 2] = 0;
+    d[i + 3] = Math.round(cov[j] * 255);
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+/* ---------- the screen ----------
+   Owns one canvas: two lattices, two coverage buffers, a mix, and a loupe.
+   Changing subject re-screens; it never cross-fades. */
+function htScreen(canvas, opts){
+  const o = Object.assign({
+    cell: 5, sigma: 132, paper: null, offsetY: 0,
+    black: HT_BLACK, spot: HT_SPOT,
+  }, opts || {});
+  const ctx = canvas.getContext("2d");
+  const src = document.createElement("canvas");
+  const sctx = src.getContext("2d", { willReadFrequently: true });
+
+  let w = 0, h = 0, pitch = 0, dpr = 1;
+  let mix = 1, subject = null, mixT0 = 0, raf = 0;
+
+  /* Each plate owns its own lattice AND its own coverage. They must not be
+     shared: the two lattices are at different angles, so a coverage array
+     sampled at 45deg positions means nothing at 15deg ones — drawing the
+     spot plate from the black plate's samples prints diagonal streaks
+     across bare paper. */
+  const plates = [
+    { deg:45, colour:o.black, k:HT_K_BLACK, shadow:false, lat:null, from:null, to:null },
+    { deg:15, colour:o.spot,  k:HT_K_SPOT,  shadow:true,  lat:null, from:null, to:null },
+  ];
+
+  // loupe: real position and amplitude, plus the eased values that are drawn
+  const lp = { x: -1e4, y: -1e4, a: 0, tx: -1e4, ty: -1e4, ta: 0 };
+
+  function measure(){
+    const r = canvas.getBoundingClientRect();
+    if(!r.width || !r.height) return false;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    w = r.width; h = r.height;
+    canvas.width  = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pitch = htPitch(w, h, o.cell);
+    for(const p of plates) p.lat = htLattice(w, h, pitch, p.deg);
+    return true;
+  }
+
+  function rasterise(sub){
+    const long = Math.max(w, h);
+    src.width  = Math.max(8, Math.round(w / long * HT_SRC));
+    src.height = Math.max(8, Math.round(h / long * HT_SRC));
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.clearRect(0, 0, src.width, src.height);
+    const z = sub.zoom || 1;
+    // The disc's top sits behind the info bar, so its subject is nudged down
+    // into the part of the circle anyone can actually see. The ground has no
+    // such problem and passes 0.
+    if(o.offsetY) sctx.translate(0, src.height * o.offsetY);
+    if(z !== 1){
+      sctx.translate(src.width / 2, src.height / 2);
+      sctx.scale(z, z);
+      sctx.translate(-src.width / 2, -src.height / 2);
+    }
+    if(sub.image){
+      htFromImage(sctx, sub.image, src.width, src.height);
+    }else{
+      HT_PLATES[sub.plate](sctx, src.width, src.height, sub.param ?? 0.5, sub.sun);
+      sctx.setTransform(1, 0, 0, 1, 0, 0);
+      // A plate that is already a gradient has its own modelling and does
+      // not want a raking light on top.
+      if(sub.rake !== false) htRake(sctx, src.width, src.height);
+    }
+    return sctx.getImageData(0, 0, src.width, src.height);
+  }
+
+  function sample(lat, img){
+    const n = lat.length / 2, out = new Float32Array(n);
+    const iw = img.width, ih = img.height, d = img.data;
+    for(let i = 0; i < n; i++){
+      const sx = Math.min(iw - 1, Math.max(0, Math.round(lat[i * 2]     / w * iw)));
+      const sy = Math.min(ih - 1, Math.max(0, Math.round(lat[i * 2 + 1] / h * ih)));
+      out[i] = d[(sy * iw + sx) * 4 + 3] / 255;
+    }
+    return out;
+  }
+
+  function paint(){
+    HT_PAINTS++;          // the only way the "no always-on rAF" rule is testable
+    ctx.clearRect(0, 0, w, h);
+    if(o.paper){ ctx.fillStyle = o.paper; ctx.fillRect(0, 0, w, h); }
+    if(!plates[0].to) return;
+
+    const useLoupe = lp.a > 0.001;
+    for(const p of plates){
+      const n = p.to.length;
+      const eff = new Float32Array(n);
+      for(let i = 0; i < n; i++){
+        let c = p.from ? p.from[i] + (p.to[i] - p.from[i]) * mix : p.to[i];
+        if(useLoupe){
+          // Real ink under a lens does two things: existing dots grow, and
+          // they gain from the spread of ink beside them. A purely
+          // multiplicative swell moves coverage by a third of a percentage
+          // point across the plate — mechanically alive, visually invisible.
+          const dx = p.lat[i * 2] - lp.x, dy = p.lat[i * 2 + 1] - lp.y;
+          const dd = Math.hypot(dx, dy) / o.sigma;
+          const g = lp.a * Math.exp(-dd * dd);
+          // the additive term is gated so paper stays paper — otherwise it
+          // reads as a smudge rather than magnification
+          c = Math.min(1, c * (1 + 1.15 * g) + (c > 0.012 ? 0.16 * g : 0));
+        }
+        eff[i] = c;
+      }
+      htDraw(ctx, p.lat, eff, pitch, p.colour, p.k, p.shadow);
+    }
+  }
+
+  function live(){
+    return mix < 1 || Math.abs(lp.a - lp.ta) > 0.002 ||
+           Math.abs(lp.x - lp.tx) > 0.5 || Math.abs(lp.y - lp.ty) > 0.5;
+  }
+
+  function frame(){
+    raf = 0;
+    if(mix < 1){
+      const t = Math.min(1, (performance.now() - mixT0) / 620);
+      mix = 1 - Math.pow(2, -10 * t);            // ease-out-expo: dots arrive
+      if(t >= 1) mix = 1;
+    }
+    lp.x += (lp.tx - lp.x) * 0.14;
+    lp.y += (lp.ty - lp.y) * 0.14;
+    lp.a += (lp.ta - lp.a) * 0.09;
+    paint();
+    // The loop runs only while something is live, and stops itself otherwise.
+    if(live()) raf = requestAnimationFrame(frame);
+  }
+
+  function kick(){ if(!raf && !REDUCED) raf = requestAnimationFrame(frame); }
+
+  function show(sub, instant){
+    if(!w && !measure()) return;
+    if(!subject) instant = true;
+    // Freeze the current interpolation FIRST, before the new subject is
+    // sampled. That is what makes an interrupted transition continue from
+    // where it actually is rather than snapping back.
+    if(plates[0].to && !instant){
+      for(const p of plates){
+        const prev = p.from, to = p.to;
+        const frozen = new Float32Array(to.length);
+        for(let i = 0; i < to.length; i++){
+          frozen[i] = prev ? prev[i] + (to[i] - prev[i]) * mix : to[i];
+        }
+        p.from = frozen;
+      }
+    }
+    subject = sub;
+    const img = rasterise(sub);
+    for(const p of plates) p.to = sample(p.lat, img);
+    if(instant || REDUCED){
+      for(const p of plates) p.from = null;
+      mix = 1; paint();
+    }else{
+      mixT0 = performance.now(); mix = 0; kick();
+    }
+  }
+
+  function resize(){
+    if(!measure() || !subject) return;
+    const img = rasterise(subject);
+    for(const p of plates){ p.from = null; p.to = sample(p.lat, img); }
+    mix = 1;
+    paint();
+  }
+
+  /* The pointer is fed in rather than read off the canvas, because a
+     full-bleed field canvas has to be pointer-events:none or it swallows
+     every click meant for the nav underneath it. */
+  function pointer(clientX, clientY){
+    const r = canvas.getBoundingClientRect();
+    lp.tx = clientX - r.left; lp.ty = clientY - r.top; lp.ta = 1;
+    kick();
+  }
+  function leave(){ lp.ta = 0; kick(); }
+
+  if(!REDUCED){
+    if(o.pointerTarget !== false){
+      canvas.addEventListener("pointermove", e => pointer(e.clientX, e.clientY));
+      canvas.addEventListener("pointerleave", leave);
+    }
+    if(window.ResizeObserver){
+      let rt = 0;
+      new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(resize, 120); })
+        .observe(canvas);
+    }
+  }
+
+  return { show, resize, measure, pointer, leave };
+}
+
+/* ---------- hero subject ----------
+   Draws a real pass into the hero disc, so the hero demonstrates the product
+   rather than describing it. renderPass() produces a 1080x1350 canvas, which
+   has no business on the LCP path — the wordmark is the LCP element — so this
+   runs only once the entrance has committed. The slat reveal covers the
+   arrival, which is what the reference does too: its subject lands ~0.6s in. */
+
+function fieldSubject(){
+  const hero = $("#hero");
+  if(!hero) return { plate:"field", rake:false };
+  const hr = hero.getBoundingClientRect();
+  const long = Math.max(hr.width, hr.height);
+  const k = HT_SRC / long;                       // canvas units per CSS pixel
+  const disc = $(".h-disc");
+
+  // Wide: the disc IS the sun, so the plate draws everything around it but
+  // never its body — that is a real gold circle holding the pass.
+  if(disc && disc.offsetParent){
+    const dr = disc.getBoundingClientRect();
+    return {
+      plate:"goa", rake:false,
+      sun:{
+        x:(dr.left - hr.left + dr.width / 2) * k,
+        y:(dr.top  - hr.top  + dr.height / 2) * k,
+        r:(dr.width / 2) * k,
+        body:false,
+      },
+    };
+  }
+
+  /* Narrow: there is no disc — the hero has no room for one — so the sun is
+     scenery and the plate draws its body too. It rises from behind the lime
+     band in the gap under the feature chips, which is where the official
+     hero puts it and the only place here that costs no layout height. */
+  return {
+    plate:"goa", rake:false,
+    // Centred on the bottom edge, so only the top arc shows — a sun rising
+    // out of the lime band. Higher up it printed straight through the
+    // paragraph and took the body copy's contrast with it.
+    // Task 1 uses y=0.99h, r=0.28w. Its own comment warns the sun prints
+    // through the paragraph if it sits higher -- and this page carries more
+    // copy than Task 1's narrow layout, so at desktop width 0.28w is a 394px
+    // dome straight behind the body text. Dropped below the edge and sized
+    // off the hero's HEIGHT, so the arc clears the copy at every width.
+    sun:{ x:hr.width * 0.5 * k, y:hr.height * 1.10 * k,
+          r:Math.min(hr.width * 0.22, hr.height * 0.33) * k, body:true },
+  };
+}
+
+function heroField(){
+  const canvas = $(".h-field");
+  if(!canvas) return;
+  const field = htScreen(canvas, {
+    cell: 9, sigma: 150, pointerTarget: false,
+    black: "#FFD400", spot: "#8FBB2C",
+  });
+  if(!field.measure()) return;
+  field.show(fieldSubject(), true);
+  $("#hero").classList.add("screened");
+
+  // A loupe is a mouse affordance. On touch, pointermove fires throughout a
+  // scroll, so wiring it there repaints a full-bleed canvas on every scroll
+  // frame for a magnifier nobody can aim.
+  if(!REDUCED && matchMedia("(pointer: fine)").matches){
+    const hero = $("#hero");
+    hero.addEventListener("pointermove", e => field.pointer(e.clientX, e.clientY));
+    hero.addEventListener("pointerleave", () => field.leave());
+  }
+
+  // htScreen's own resize re-rasterises the stored subject, which still holds
+  // the old sun coordinates — the rays would end up pointing beside the disc.
+  // Re-derive them from the new layout instead.
+  let rt = 0;
+  addEventListener("resize", () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { field.measure(); field.show(fieldSubject(), true); }, 160);
+  });
+}
+
+
+try { heroField(); } catch (e) { console.warn("halftone field:", e); }
 </script>
 </body>
 </html>

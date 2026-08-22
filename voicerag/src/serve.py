@@ -274,9 +274,16 @@ def build_app(cors: str = ""):
     @app.get("/health")
     def health():
         v, idx = STATE["voice"], STATE["index"]
+        # VoiceStack is loaded tts_only=True, so v.asr_ok is False by
+        # construction and reporting it says "not configured" next to a
+        # configured key. The ASR provider hangs off the harness; ask the
+        # thing that would actually do the transcribing.
+        h = STATE.get("harness")
+        asr = bool(getattr(h, "asr", None) and h.asr.ok)
         return {"ok": True, "languages": sorted(idx.langs),
                 "strategies": {lg: idx.strategies_for(lg) for lg in sorted(idx.langs)},
-                "asr": v.asr_ok, "tts": v.tts_ok, "notes": v.notes}
+                "asr": asr, "asr_provider": getattr(getattr(h, "asr", None), "provider", ""),
+                "tts": v.tts_ok, "notes": v.notes}
 
     @app.get("/about")
     def about():
