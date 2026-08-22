@@ -681,7 +681,20 @@ $("#nt").addEventListener("keydown", e=>{ if(e.key==="Enter") doNorm(); });
 document.addEventListener("DOMContentLoaded", doNorm); doNorm();
 
 const mic = $("#mic");
-mic.addEventListener("mousedown", start); mic.addEventListener("mouseup", stop);
+/* Was mousedown/mouseup on the button itself, which loses the recording in
+   three ordinary ways: a touch device never fires mouse events, releasing the
+   pointer anywhere off the button means mouseup never arrives and the take
+   runs forever, and the keyboard cannot reach it at all. Pointer events cover
+   mouse and touch; the release is caught on window; and space/enter toggle. */
+mic.addEventListener("pointerdown", e => { e.preventDefault(); start(); });
+addEventListener("pointerup", () => { if(rec) stop(); });
+addEventListener("pointercancel", () => { if(rec) stop(); });
+mic.addEventListener("keydown", e => {
+  if((e.key === " " || e.key === "Enter") && !rec){ e.preventDefault(); start(); }
+});
+mic.addEventListener("keyup", e => {
+  if((e.key === " " || e.key === "Enter") && rec){ e.preventDefault(); stop(); }
+});
 mic.addEventListener("touchstart", e=>{e.preventDefault();start();});
 mic.addEventListener("touchend", e=>{e.preventDefault();stop();});
 </script></html>"""

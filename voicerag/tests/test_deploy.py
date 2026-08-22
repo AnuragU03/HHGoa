@@ -198,8 +198,14 @@ def test_gate_3_retrieves_the_depth_it_was_calibrated_on():
     # on." The harness must retrieve gate_depth and slice k for the reader.
     h = (REPO / "src" / "harness.py").read_text(encoding="utf-8")
     assert "max(req.k, self.guards.cfg.gate_depth)" in h
-    assert 'ctx["gate_passages"]' in h
-    assert 'ctx["passages"] = deep[:req.k]' in h
+    assert 'ctx["gate_passages"] = deep' in h,         "the gate must see the raw dense set, in its original order"
+    # The reader's k may be reordered by the lexical rerank, but it must still
+    # be derived from `deep` and it must not write back into gate_passages --
+    # tau was calibrated on the shape of an untouched dense neighbourhood.
+    assert 'ctx["passages"] = _lexical_rerank(ctx["query"], deep, req.k)' in h
+    r = h[h.index("def _lexical_rerank"):h.index("class Harness")]
+    body = r.split('"""')[2]          # skip the docstring; it names both on purpose
+    assert ".score =" not in body and "gate_passages" not in body,         "the rerank must not mutate scores or touch the gate's set"
 
 
 def test_describe_quotes_the_measured_verbatim_rate():

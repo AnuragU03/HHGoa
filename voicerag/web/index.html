@@ -686,6 +686,16 @@ footer a:hover, .tagline a:hover{color:var(--sun)}
 @media (prefers-reduced-motion:reduce){
   .h-field, .h-par{transform:none !important; filter:none !important; opacity:1 !important}
 }
+
+/* ------------------------------------------------- hero scale and motion */
+/* Task 1's lockup clamp assumes a hero that also holds a disc and a body
+   paragraph. This one holds neither, so at Task 1's size it ran wall to wall
+   with no air around it. Same proportions, one step back. */
+.h-mark{font-size:clamp(34px,9.4vw,116px) !important; letter-spacing:.005em}
+.h-body{gap:clamp(14px,2.4vh,26px)}
+.h-feats{margin-top:clamp(10px,1.8vh,18px)}
+#hero{min-height:88svh}
+@media (max-width:720px){ #hero{min-height:78svh} }
 </style>
 </head>
 <body>
@@ -717,13 +727,13 @@ footer a:hover, .tagline a:hover{color:var(--sun)}
        anyone without JS; #hero.screened turns that fallback off. -->
   <canvas class="h-field" aria-hidden="true"></canvas>
   <div class="h-par" id="par" aria-hidden="true">
-    <svg class="h-sea" data-rate="0.24" viewBox="0 0 1440 300" preserveAspectRatio="none">
+    <svg class="h-sea" viewBox="0 0 1440 300" preserveAspectRatio="none">
       <path fill="#053E27" d="M0 44c176-22 274 10 436 10s268-28 430-28 262 25 396 18 178-12 178-12v268H0z"/>
       <path fill="#04301E" d="M0 116c150 15 286-9 448-9s258 22 420 22 250-19 384-14 188 9 188 9v176H0z"/>
       <path fill="#8FBB2C" opacity=".5" d="M0 112c150 15 286-9 448-9s258 22 420 22 250-19 384-14 188 9 188 9v7s-54-9-188-14-222 14-384 14-258-22-420-22-298 24-448 7z"/>
       <path fill="#032A1A" d="M0 196c150 12 286-7 448-7s258 18 420 18 250-15 384-11 188 7 188 7v97H0z"/>
     </svg>
-    <svg class="h-dune" data-rate="0.58" viewBox="0 0 1440 120" preserveAspectRatio="none">
+    <svg class="h-dune" viewBox="0 0 1440 120" preserveAspectRatio="none">
       <path fill="#FDF6E3" d="M0 34c168-30 300 5 470 5s272-32 442-32 244 27 372 24 156-8 156-8v97H0z"/>
       <path fill="#E7DCC9" d="M0 86c168-18 320 3 490 3s272-18 442-18 244 15 372 13 136-5 136-5v41H0z"/>
     </svg>
@@ -746,13 +756,6 @@ footer a:hover, .tagline a:hover{color:var(--sun)}
     </div>
 
     <div class="h-row">
-      <p class="h-sub">
-        Speak a question, get an answer lifted word for word out of a real passage.
-        The reader has no decoder, so it cannot emit a token that is not already in
-        the retrieved text — hallucination is structurally impossible here rather
-        than filtered afterwards. Seven pipeline stages, every one of them timed
-        and shown below.
-      </p>
 
       <ul class="h-feats">
         <li>0 TOKENS GENERATED</li>
@@ -1237,8 +1240,6 @@ health();
 (() => {
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const hero = document.getElementById("hero");
-  const layers = [...document.querySelectorAll("[data-rate]")]
-    .map(el => [el, parseFloat(el.dataset.rate)]);
   let ticking = false;
 
   const field = document.querySelector(".h-field");
@@ -1249,25 +1250,26 @@ health();
     const y = window.scrollY, vh = innerHeight;
     if (y > vh * 1.25) return;                  // hero is gone; stop paying
 
-    // Scroll zoom: the ground scales up, blurs and fades while the copy holds
-    // still, so the hero reads as receding rather than as the page sliding.
-    // p is clamped to one viewport -- past that the effect is finished and
-    // the values stop changing, which is what keeps the blur bounded.
+    /* Scroll zoom, and only scroll zoom. The parallax that used to run here
+       translated each layer DOWNWARD as you scrolled, which reads as the page
+       dragging you along. The zoom does the opposite: the ground comes
+       forward past the viewer and dissolves, so the hero gets out of the way
+       instead of escorting you out of it.
+
+       p is clamped to one viewport, so the blur is bounded and the values
+       stop changing once the effect is finished. */
     const p = Math.min(1, y / vh);
-    const zoom = `scale(${(1 + p * 0.28).toFixed(4)})`;
-    const blur = `blur(${(p * 14).toFixed(2)}px)`;
-    const fade = (1 - p * 0.85).toFixed(3);
+    const zoom  = `scale(${(1 + p * 0.42).toFixed(4)})`;
+    const blur  = `blur(${(p * 16).toFixed(2)}px)`;
+    const fade  = (1 - p * 0.92).toFixed(3);
     for (const el of [field, par]){
       if (!el) continue;
-      el.style.filter  = p > 0.002 ? blur : "";
-      el.style.opacity = fade;
+      el.style.transform = zoom;
+      el.style.filter    = p > 0.002 ? blur : "";
+      el.style.opacity   = fade;
     }
-    // Parallax rides inside the zoom: each layer still travels at its own rate.
-    for (const [el, rate] of layers)
-      el.style.transform = `translate3d(0, ${(y * rate).toFixed(1)}px, 0)`;
-    if (field) field.style.transform = zoom;
-    if (par)   par.style.transform = zoom;
   }
+
   function onScroll(){ if(!ticking){ ticking = true; requestAnimationFrame(frame); } }
 
   if (hero && !still.matches){

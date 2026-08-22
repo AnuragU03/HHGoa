@@ -142,6 +142,58 @@ class AskResponse:
         }
 
 
+
+# Dense leads; lexical breaks its ties. Raising this past ~0.4 starts
+# promoting keyword matches over meaning, which is the failure the dense
+# retriever exists to avoid.
+_LEX_W = 0.30
+
+
+def _lexical_rerank(query: str, passages: list, k: int) -> list:
+    """Reorder the dense top-k by how many of the query's terms actually occur.
+
+    bge-m3 cosine is semantic, and semantic similarity is not the same
+    question as "does this passage contain what was asked". A Kannada query
+    about a corporation ranked a passage about crore above one that used the
+    word, because both are about business and only one shares the term.
+
+    The blend is deliberately gentle and deliberately LOCAL. It reorders the
+    already-retrieved set; it cannot recover a passage the dense search never
+    returned, and it does not touch ctx["gate_passages"], which keeps the raw
+    dense scores and their original order. That matters: gate 3's tau was
+    calibrated on the shape of a dense neighbourhood, and rewriting those
+    scores here would silently move a threshold measured somewhere else.
+    """
+    import math
+
+    from src.reader import _norm_tokens
+
+    if not passages:
+        return []
+    q = [t for t in dict.fromkeys(_norm_tokens(query)) if len(t) > 1]
+    if not q:
+        return passages[:k]
+
+    texts = [set(_norm_tokens(p.text)) for p in passages]
+    n = len(texts)
+    idf = {t: math.log((n + 1) / (sum(1 for x in texts if t in x) + 1)) for t in q}
+    total = sum(idf.values())
+    if total <= 0:                       # every term in every passage: no signal
+        return passages[:k]
+
+    # Raw cosine, NOT min-maxed across the set. Normalising a narrow range
+    # amplifies noise: a live set spanning 0.485 to 0.471 became 1.0 to 0.0,
+    # so a 0.007 cosine gap outvoted a term the passage actually contained.
+    # Same failure the handoff records for zscore_1_rest -- dividing by a flat
+    # spread magnifies exactly the case you need to be quiet.
+    ranked = sorted(
+        range(n),
+        key=lambda i: -(float(passages[i].score) * (1 - _LEX_W)
+                        + sum(idf[t] for t in q if t in texts[i]) / total * _LEX_W),
+    )
+    return [passages[i] for i in ranked[:k]]
+
+
 class Harness:
     """Runs the declared stages over a shared context dict."""
 
@@ -207,7 +259,7 @@ class Harness:
         depth = max(req.k, self.guards.cfg.gate_depth)
         deep = self.index.search(ctx["query"], req.lang, depth, st)
         ctx["gate_passages"] = deep
-        ctx["passages"] = deep[:req.k]
+        ctx["passages"] = _lexical_rerank(ctx["query"], deep, req.k)
         return ctx["passages"]
 
     def _guard_topical(self, ctx: dict):
