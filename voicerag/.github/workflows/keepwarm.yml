@@ -12,7 +12,7 @@ jobs:
         run: |
           url="${{ vars.SPACE_URL }}"
           if [ -z "$url" ]; then
-            echo "set the SPACE_URL repository variable to https://<you>-voicerag.hf.space"
+            echo "set the SPACE_URL repository variable to https://menoone-voicerag.hf.space"
             exit 1
           fi
           code=$(curl -sS -o /tmp/h.json -w '%{http_code}' --max-time 300 "$url/health")

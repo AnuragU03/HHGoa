@@ -318,7 +318,7 @@ footer .sep{flex:1}
 /* ---------------------------------------------------------------- config */
 /* Point this at the Hugging Face Space. Override without redeploying by
    appending ?api=https://... — useful for testing a second Space. */
-const DEFAULT_API = "https://YOUR-USERNAME-voicerag.hf.space";
+const DEFAULT_API = "https://menoone-voicerag.hf.space";
 const API = (new URLSearchParams(location.search).get("api") || DEFAULT_API)
               .replace(/\/+$/, "");
 

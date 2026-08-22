@@ -40,14 +40,14 @@ So the demo runs on free, always-on infrastructure and the link never changes:
 git clone <this repo> && cd voicerag
 pip -q install polars transformers sentencepiece huggingface_hub
 huggingface-cli login
-python scripts/build_and_publish.py --langs hi,bn,kn,mr     --strategies FW,FCC,DFC --max-docs 4000 --push <you>/voicerag-index
+python scripts/build_and_publish.py --langs hi,bn,kn,mr     --strategies FW,FCC,DFC --max-docs 4000 --push menoone/voicerag-index
 ```
 
 **Space settings** → Variables and secrets:
 
 | key | kind | value |
 |---|---|---|
-| `VOICERAG_INDEX_REPO` | variable | `<you>/voicerag-index` |
+| `VOICERAG_INDEX_REPO` | variable | `menoone/voicerag-index` |
 | `VOICERAG_PREWARM` | variable | `hi,bn,kn,mr` |
 | `VOICERAG_CORS` | variable | `https://<your-app>.vercel.app` |
 | `ELEVENLABS_API_KEY` | **secret** | your key (requirement 1) |

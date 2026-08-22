@@ -17,7 +17,7 @@ across a reasonable number of queries — not to reproduce them on the demo host
 
 ```
 Colab T4 (once)          HF dataset            HF Space (free CPU)      Vercel
-build the index   ──►   <you>/voicerag-index ──► API + models      ◄──   web/
+build the index   ──►   menoone/voicerag-index ──► API + models      ◄──   web/
                           durable                permanent URL         the page
 ```
 
@@ -47,13 +47,13 @@ git check-ignore -v voicerag/.env
 
 ## 1 · Create the Space — 2 min setup, ~15 min build
 
-[huggingface.co/new-space](https://huggingface.co/new-space) → name `voicerag`
+[huggingface.co/new-space](https://huggingface.co/new-space) → owner **menoone** → name `voicerag`
 → SDK **Docker** → template **Blank** → hardware **CPU basic (free)** → Create.
 
 Then, from the repo root — note `subtree`, not a plain push:
 
 ```bash
-git remote add space https://huggingface.co/spaces/AnuragU03/voicerag
+git remote add space https://huggingface.co/spaces/menoone/voicerag
 git subtree push --prefix voicerag space main
 ```
 
@@ -69,7 +69,7 @@ Then **Settings → Variables and secrets**:
 
 | key | kind | value |
 |---|---|---|
-| `VOICERAG_INDEX_REPO` | variable | `AnuragU03/voicerag-index` |
+| `VOICERAG_INDEX_REPO` | variable | `menoone/voicerag-index` |
 | `VOICERAG_PREWARM` | variable | `hi,bn,kn,mr` |
 | `VOICERAG_CORS` | variable | `https://<your-app>.vercel.app` (after step 3) |
 | `ELEVENLABS_API_KEY` | **secret** | your key — requirement 1 |
@@ -88,12 +88,12 @@ The only step that wants a GPU, and the only artefact that is not recoverable
 from git.
 
 ```python
-!git clone https://github.com/<you>/voicerag && %cd voicerag
+!git clone https://github.com/AnuragU03/HHGoa && %cd HHGoa/voicerag
 !pip -q install polars transformers sentencepiece huggingface_hub
 from huggingface_hub import notebook_login; notebook_login()
 !python scripts/build_and_publish.py \
     --langs hi,bn,kn,mr --strategies FW,FCC,DFC --max-docs 4000 \
-    --push <you>/voicerag-index
+    --push menoone/voicerag-index
 ```
 
 It downloads only the validation shards for those four languages — `hinval`,
@@ -103,7 +103,7 @@ calibrates `tau_topic` on real corpus queries, and pushes `index/` and
 `results/` to the dataset.
 
 **Proves it worked:** the last line prints the chunk count and MB, and
-`huggingface.co/datasets/<you>/voicerag-index` lists `index/manifest.json`.
+`huggingface.co/datasets/menoone/voicerag-index` lists `index/manifest.json`.
 
 **Gate 3 calibrates itself during this run.** Because only `--max-docs` rows are
 indexed, queries from rows *beyond* that are real MS MARCO queries the corpus
@@ -126,7 +126,7 @@ recall the retriever currently cannot reach.
 Then **restart the Space** (Settings → Factory reboot is not needed; a restart
 re-runs `boot.py`, which pulls the index in ~15 s).
 
-**Proves it worked:** `https://<you>-voicerag.hf.space/health` returns
+**Proves it worked:** `https://menoone-voicerag.hf.space/health` returns
 `{"ok": true, "languages": [...], "asr": true}`.
 
 If `asr` is `false`, the key did not reach the container — it must be a
@@ -155,7 +155,7 @@ timed stages.
 ## 4 · Keep it awake — 2 min
 
 `.github/workflows/keepwarm.yml` pings `/health` every six hours. Set the
-repository variable `SPACE_URL` to `https://<you>-voicerag.hf.space` and run it
+repository variable `SPACE_URL` to `https://menoone-voicerag.hf.space` and run it
 once by hand from the Actions tab.
 
 ---
