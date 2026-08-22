@@ -87,11 +87,18 @@ def download(root: Path, langs: list[str], workers: int) -> None:
     if missing:
         print(f"    !! no validation shard for {sorted(missing)} — skipping those")
 
+    # scripts/02_inspect_schema.py:find_parquets scans root/hf_cache and prefers
+    # paths containing "MSMARCO"; schema_utils.resolve_files rebases recorded
+    # paths on that same segment. Downloading anywhere else means the schema
+    # step finds zero files and stops the build before an index is written.
+    dest = root / "hf_cache" / "MSMARCO-XI"
     t0 = time.time()
     snapshot_download(repo_id=DATASET, repo_type="dataset",
-                      local_dir=str(root / "data"), allow_patterns=keep,
+                      local_dir=str(dest), allow_patterns=keep,
                       max_workers=workers)
-    print(f"==> downloaded in {time.time() - t0:.0f}s")
+    got_files = sorted(dest.rglob("*.parquet"))
+    mb = sum(f.stat().st_size for f in got_files) / 2**20
+    print(f"==> {len(got_files)} files, {mb:,.0f} MB, in {time.time() - t0:.0f}s -> {dest}")
 
 
 # ------------------------------------------------------------------ calibrate
@@ -201,6 +208,16 @@ def main() -> int:
         download(root, langs, args.workers)
 
     sh(sys.executable, "scripts/02_inspect_schema.py", "--root", root)
+
+    rep_path = root / "data" / "schema_report.json"
+    if not rep_path.exists():
+        raise SystemExit(f"!! {rep_path} was not written — the schema step found "
+                         f"no parquet under {root/'hf_cache'}")
+    rep = json.loads(rep_path.read_text())
+    if not rep.get("files"):
+        raise SystemExit(f"!! {rep_path} lists no files — nothing to index")
+    print(f"==> schema report covers {len(rep['files'])} files")
+
     sh(sys.executable, "src/index_build.py", "--root", root,
        "--langs", ",".join(langs), "--strategies", args.strategies,
        "--max-docs", args.max_docs, "--batch", args.batch)
@@ -208,7 +225,13 @@ def main() -> int:
     print("\n==> calibrating gate 3 on real corpus queries")
     calibrate(root, langs, args.calibrate_n)
 
-    man = json.loads((root / "index" / "manifest.json").read_text())
+    man_path = root / "index" / "manifest.json"
+    if not man_path.exists():
+        raise SystemExit(f"!! no index at {man_path} — index_build.py wrote nothing")
+    man = json.loads(man_path.read_text())
+    if not man.get("indices"):
+        raise SystemExit("!! the manifest holds zero indices — refusing to publish "
+                         "an empty index")
     mb = sum(v["index_mb"] for v in man["indices"].values())
     chunks = sum(v["n_chunks"] for v in man["indices"].values())
     print(f"\n==> {len(man['indices'])} indices, {chunks:,} chunks, {mb:.0f} MB")

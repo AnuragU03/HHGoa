@@ -23,23 +23,37 @@ REPO = Path(__file__).resolve().parents[1]
 
 
 def test_val_shards_picks_the_right_languages():
+    # The REAL ai4bharat/MSMARCO-XI layout, read off the hub. An earlier version
+    # of this test invented "hin_Deva_validation-00000-of-00002.parquet" and
+    # passed while the actual build matched nothing -- a fixture is only worth
+    # what its resemblance to production is.
     files = [
-        "data/hin_Deva_validation-00000-of-00002.parquet",
-        "data/hin_Deva_validation-00001-of-00002.parquet",
-        "data/hin_Deva_train-00000-of-00040.parquet",   # train, not val
-        "data/ben_Beng_validation-00000-of-00002.parquet",
-        "data/tam_Taml_validation-00000-of-00002.parquet",  # not requested
-        "README.md",                                     # not parquet
+        ".gitattributes", "README.md", "ms_marco_translations.py",
+        "validation/hinval.parquet", "validation/benval.parquet",
+        "validation/kanval.parquet", "validation/marval.parquet",
+        "validation/tamval.parquet", "validation/urdval.parquet",
+        "train/hintrain.parquet", "train/bentrain.parquet",
     ]
-    got = val_shards(files, {"hi", "bn"})
-    assert len(got) == 3, got
-    assert all("valid" in f for f in got), got
-    assert not any("tam" in f for f in got), got
-    assert not any(f.endswith(".md") for f in got), got
+    got = val_shards(files, {"hi", "bn", "kn", "mr"})
+    assert sorted(got) == ["validation/benval.parquet", "validation/hinval.parquet",
+                           "validation/kanval.parquet", "validation/marval.parquet"], got
 
-    # The whole point of the function: an unknown language yields nothing, and
-    # the caller must treat that as fatal rather than build an empty index.
+    # "validation/" contains the substring "val", so filtering on the full path
+    # would drag every train shard in with it. The filter must use .name.
+    assert not any("train" in f for f in val_shards(files, {"hi"})), "train leaked in"
+    assert not any(f.endswith((".md", ".py")) for f in got), got
     assert val_shards(files, {"zz"}) == []
+
+
+def test_download_lands_where_the_schema_step_looks():
+    # 02_inspect_schema.py:find_parquets scans root/hf_cache only. Downloading to
+    # root/data made it find zero parquet, exit non-zero, and stop the build
+    # before any index existed -- with the failure three steps upstream of the
+    # traceback the user actually saw.
+    schema = (REPO / "scripts" / "02_inspect_schema.py").read_text(encoding="utf-8")
+    build = (REPO / "scripts" / "build_and_publish.py").read_text(encoding="utf-8")
+    assert 'root / "hf_cache"' in schema, "the scan root moved; update the download dest"
+    assert 'root / "hf_cache" / "MSMARCO-XI"' in build, "download dest is not under hf_cache"
 
 
 def test_bake_language_map_has_not_drifted():

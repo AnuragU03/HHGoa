@@ -78,9 +78,11 @@ from huggingface_hub import notebook_login; notebook_login()
     --push <you>/voicerag-index
 ```
 
-It downloads only the validation shards for those four languages (the full
-dataset is ~55 GB), chunks with three strategies, embeds, calibrates `tau_topic`
-on real corpus queries, and pushes `index/` and `results/` to the dataset.
+It downloads only the validation shards for those four languages — `hinval`,
+`benval`, `kanval`, `marval`, about **460 MB each, ~1.8 GB total**, against
+~55 GB for the whole dataset — then chunks with three strategies, embeds,
+calibrates `tau_topic` on real corpus queries, and pushes `index/` and
+`results/` to the dataset.
 
 **Proves it worked:** the last line prints the chunk count and MB, and
 `huggingface.co/datasets/<you>/voicerag-index` lists `index/manifest.json`.
