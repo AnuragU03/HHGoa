@@ -329,7 +329,7 @@ def main() -> int:
         )
 
     import torch
-    device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
+    device = pick_device(args.device)
     if device == "cpu":
         print(f"  !! no GPU visible on {socket.gethostname()} — embedding will be ~50x slower.")
         print("     Run 03_evaluate.ipynb on jupyter-pod instead.")

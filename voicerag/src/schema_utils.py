@@ -175,3 +175,28 @@ def load_report(root: Path) -> dict:
               f"could not be resolved (using {len(files)})")
     rep["files"] = [str(f) for f in files]
     return rep
+
+def pick_device(explicit: str | None = None) -> str:
+    """Which torch device to use. $VOICERAG_DEVICE wins.
+
+    It has to win, because on a ZeroGPU Space autodetection is actively wrong.
+    Free-tier Gradio Spaces are ZeroGPU-only, and OUTSIDE a @spaces.GPU function
+    ZeroGPU enables a CUDA *emulation* so models can be placed on 'cuda' during
+    startup. torch.cuda.is_available() therefore returns True while no real GPU
+    is attached, and autodetect would put bge-m3 on a device that cannot run a
+    forward pass.
+
+    We never call @spaces.GPU. That is deliberate: the Space then consumes none
+    of the free tier's 5-minute daily GPU quota and can serve unlimited
+    requests, instead of going dark when a judge exhausts it.
+    """
+    import os
+
+    if explicit:
+        return explicit
+    env = os.environ.get("VOICERAG_DEVICE", "").strip().lower()
+    if env:
+        return env
+    import torch
+
+    return "cuda" if torch.cuda.is_available() else "cpu"

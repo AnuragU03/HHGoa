@@ -34,6 +34,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 os.environ.setdefault("VOICERAG_ROOT", str(Path(__file__).resolve().parent / "data"))
 os.environ.setdefault("VOICERAG_ASR", "elevenlabs")
+# ZeroGPU enables a CUDA *emulation* outside @spaces.GPU, so
+# torch.cuda.is_available() is True while no real GPU is attached.
+# Autodetect would place bge-m3 somewhere it cannot run. See
+# src/schema_utils.py:pick_device.
+os.environ.setdefault("VOICERAG_DEVICE", "cpu")
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 os.environ.setdefault("OMP_NUM_THREADS", "4")
 

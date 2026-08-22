@@ -33,6 +33,8 @@ import time
 import wave
 from dataclasses import dataclass, field
 
+from src.schema_utils import pick_device
+
 # ISO-2 (ours) -> ISO-3 (MMS). Checked against the MMS language list; the four
 # that differ from a naive 3-letter guess are marked.
 MMS_LANG = {
@@ -89,7 +91,7 @@ class ASR:
         try:
             mp = model_path or "facebook/mms-1b-all"
             self.torch = torch
-            self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+            self.device = pick_device(device)
             self.proc = AutoProcessor.from_pretrained(mp)
             self.model = Wav2Vec2ForCTC.from_pretrained(mp).to(self.device).eval()
             self.ok = True
@@ -134,7 +136,7 @@ class TTS:
             import torch
             from transformers import VitsModel  # noqa: F401
             self.torch = torch
-            self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+            self.device = pick_device(device)
             self.ok = True
             self.why = f"mms-tts on {self.device} (lazy per language)"
         except Exception as exc:

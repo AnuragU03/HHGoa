@@ -37,7 +37,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.reader import LexicalSpanReader  # noqa: E402
 from src.router import Passage  # noqa: E402
-from src.schema_utils import LANG_NAMES, default_root  # noqa: E402
+from src.schema_utils import LANG_NAMES, default_root, pick_device  # noqa: E402
 from src.guardrails import GuardrailConfig, Guardrails  # noqa: E402
 from src.harness import AskRequest, Harness  # noqa: E402
 from src.voice import Timing, VoiceStack, read_wav  # noqa: E402
@@ -80,7 +80,7 @@ class Index:
         man = json.loads((idx_dir / "manifest.json").read_text())
         self.manifest = man
         self.default_strategy = man.get("default_strategy", "FW")
-        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.device = pick_device()
         self.emb = Embedder(model or man["model"], self.device, 32,
                             max_len or man["max_len"])
         self.store: dict = {}

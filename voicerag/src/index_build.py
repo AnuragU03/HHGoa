@@ -37,7 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.chunkers.base import Document  # noqa: E402
 from src.chunkers.strategies import build as build_chunker  # noqa: E402
 from src.schema_utils import (default_root, iter_passages, load_report,  # noqa: E402
-                              norm_lang)
+                              norm_lang, pick_device)
 
 
 def docs_for_language(root: Path, lang: str, max_docs: int):
@@ -82,7 +82,6 @@ def main() -> int:
     args = ap.parse_args()
 
     import numpy as np
-    import torch
     from src.evaluate_retrieval import Embedder
 
     root = args.root.expanduser().resolve() if args.root else default_root()
@@ -97,7 +96,7 @@ def main() -> int:
     if model is None:
         hits = list((root / "hf_cache" / "hub").glob("models--BAAI--bge-m3/snapshots/*"))
         model = str(hits[0]) if hits else "BAAI/bge-m3"
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = pick_device()
     print(f"==> model {model} on {device}\n==> strategies {args.strategies}\n==> out {out}\n")
 
     emb = Embedder(model, device, args.batch, args.max_len)

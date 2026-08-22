@@ -229,8 +229,10 @@ def test_space_card_matches_the_entrypoint_that_exists():
     reqs = (REPO / "requirements.txt").read_text(encoding="utf-8")
     pinned = [ln.strip() for ln in reqs.splitlines()
               if ln.strip() and not ln.lstrip().startswith("#")]
-    assert "torch==2.5.1+cpu" in pinned, "an unpinned torch pulls ~2.5 GB of CUDA"
-    assert any("download.pytorch.org/whl/cpu" in ln for ln in pinned)
+    # ZeroGPU rejects anything outside this set, and matches the exact
+    # version string -- so a +cpu local version is rejected too.
+    assert any(ln == f"torch=={v}" for ln in pinned
+               for v in ("2.8.0", "2.9.1", "2.10.0", "2.11.0")), pinned
     assert not any(ln.startswith("gradio") for ln in pinned),         "gradio comes from the base image; pinning it fights sdk_version"
 
 

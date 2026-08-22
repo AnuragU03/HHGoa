@@ -61,37 +61,30 @@ fallback; the real page is still at `/`.
 | Owner | **menoone** |
 | Space name | `voicerag` |
 | SDK | **Gradio** → template **Blank** |
-| Hardware | **CPU basic** — free, 2 vCPU / 16 GB |
+| Hardware | **ZeroGPU** — you have no choice |
+| Visibility | **Public** — the default is private, and a private Space is a dead link |
 
-**The new-Space form pre-selects ZeroGPU. Change it.** ZeroGPU is free and is a
-real GPU, but it is Gradio-only, capped at 5 GPU-minutes a day on a free
-account, and it *attaches* a GPU per call — seconds of acquisition overhead. For
-a demo whose whole claim is a 200 ms budget that reads worse, not better.
+**On the free tier, Gradio Spaces run on ZeroGPU. `cpu-basic` is a PRO feature**,
+and the hardware selector says so in a tooltip you have to hover to find. It is
+also a one-way door: switching afterwards is refused with *"Without a PRO
+subscription, you can't downgrade this Space to cpu-basic."*
 
-If you leave it selected the Space fails before it builds, with
+**So we take the ZeroGPU hardware and never use the GPU.** Nothing is decorated
+with `@spaces.GPU`, which means:
 
-```
-Configuration error
-torch version in requirements.txt is not compatible with ZeroGPU.
-Supported versions: 2.11.0, 2.10.0, 2.9.1, 2.8.0
-```
+- the Space consumes **none** of the free tier's 5-minute daily GPU quota, so it
+  serves unlimited requests instead of going dark when a judge exhausts it;
+- there is no per-call GPU attach, which costs seconds and would wreck the very
+  latency story this project is about;
+- `requirements.txt` still has to pin a torch ZeroGPU accepts — one of
+  `2.8.0`, `2.9.1`, `2.10.0`, `2.11.0` — and **not** a `+cpu` build, because the
+  checker matches the exact version string. The CUDA wheel runs on CPU fine.
 
-which names torch but is really telling you the hardware is wrong.
-
-**This is a one-way door on a free account.** Switching the hardware afterwards
-is refused:
-
-> Without a PRO subscription, you can't downgrade this Space to cpu-basic.
-> Pause it instead to stop hardware charges, or subscribe.
-
-and a paused Space serves nothing, so pausing is not a fix for a demo link. The
-only free way out is to **delete the Space and create it again with CPU basic
-selected**. That costs nothing but two minutes — the code is in git, the index
-lives in a separate dataset repo, and a Space holds no state worth keeping — but
-it is much cheaper to get right on the form.
-
-**And make the Space public.** New Spaces default to private, and a private
-Space is a dead link for anyone but you — Settings → Change visibility.
+The one real hazard is that outside a `@spaces.GPU` function ZeroGPU enables a
+CUDA **emulation**, so `torch.cuda.is_available()` returns True while no GPU is
+attached. Autodetect would place bge-m3 on a device that cannot run a forward
+pass. `src/schema_utils.py:pick_device` exists for exactly this, and `app.py`
+sets `VOICERAG_DEVICE=cpu` before anything imports torch.
 
 Then, from the repo root — `subtree`, because HF needs the app at **its** root
 and ours is one directory down:

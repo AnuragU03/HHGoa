@@ -1,17 +1,21 @@
-# Hugging Face Space, Gradio SDK. gradio, fastapi and uvicorn come from the
-# base image; everything else the serving path needs is here.
+# Hugging Face Space, Gradio SDK on ZeroGPU hardware.
 #
-# Every heavy import in this repo is function-local, so the server never touches
-# polars, scipy, statsmodels, seaborn or FlagEmbedding. Those are build- and
-# eval-time deps and are deliberately absent -- see env/requirements.txt.
+# Free-tier Gradio Spaces are ZeroGPU-only -- cpu-basic is a PRO feature -- and
+# ZeroGPU rejects any torch outside {2.8.0, 2.9.1, 2.10.0, 2.11.0}. So this
+# pins a version from that list, and NOT a +cpu build: the checker matches the
+# exact version string, and the CUDA wheel runs on CPU perfectly well.
+#
+# We never call @spaces.GPU. The app runs entirely on the Space's CPU
+# (VOICERAG_DEVICE=cpu in app.py), which means it consumes none of the free
+# tier's 5-minute daily GPU quota and can serve unlimited requests instead of
+# going dark the moment a judge exhausts it.
+torch==2.8.0
 
-# The +cpu local version exists only on the PyTorch index, so pip cannot
-# silently resolve the default wheel and drag in ~2.5 GB of CUDA that a CPU
-# Space has no GPU to use.
---extra-index-url https://download.pytorch.org/whl/cpu
-torch==2.5.1+cpu
-
-transformers==4.47.1
-sentencepiece==0.2.0
-numpy==1.26.4
-huggingface_hub==0.27.0
+# gradio, fastapi and uvicorn come from the base image. Every heavy import in
+# this repo is function-local, so the server never touches polars, scipy,
+# statsmodels or FlagEmbedding -- those are build- and eval-time deps and are
+# deliberately absent. See env/requirements.txt for the full set.
+transformers>=4.44
+sentencepiece>=0.2
+numpy<2
+huggingface_hub>=0.27
