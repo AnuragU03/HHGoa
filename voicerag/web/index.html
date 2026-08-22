@@ -7,20 +7,21 @@
 <meta name="description" content="Speech to answer in 14 Indic languages. Every pipeline stage timed and shown.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{
   /* Signal colours carried over from src/serve.py so the Space page and this
      page read as one instrument rather than two products. */
-  --ok:#54A24B; --warn:#F58518; --bad:#E45756; --live:#6BB6FF; --acc:#4C78A8;
+  --ok:#7FC96F; --warn:#F5A623; --bad:#F0736F; --live:#C6E36B; --acc:#8FBB2C;
 
-  --ground:#0B0D12; --panel:#11141B; --panel-2:#161A23; --raise:#1C212C;
-  --line:#232833; --line-2:#2E3542;
+  --ground:#06180F; --panel:#0A2116; --panel-2:#0D291B; --raise:#123526;
+  --line:#1B4230; --line-2:#245139;
   /* --fg-3 is the floor for TEXT, not decoration: 4.5:1 on --panel,
      --ground and --raise alike. #6E7788 measured 4.09 and failed. */
-  --fg:#E9ECF1; --fg-2:#A8B0BE; --fg-3:#828B9E;
+  --fg:#EDF3EE; --fg-2:#A9C0B3; --fg-3:#8AA598;
 
   --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  --display:"Space Grotesk",var(--sans);
   --indic:"IBM Plex Sans Devanagari","Noto Sans Bengali","Noto Sans Kannada",var(--sans);
   --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
 
@@ -39,7 +40,7 @@ body{
 /* A faint horizon so the page has a floor and a sky rather than one flat field. */
 body::before{
   content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
-  background:radial-gradient(120% 70% at 50% -10%, rgba(76,120,168,.13), transparent 62%);
+  background:radial-gradient(120% 60% at 50% 40%, rgba(143,187,44,.10), transparent 64%);
 }
 .shell{position:relative; z-index:1; max-width:1080px; margin:0 auto; padding:28px 22px 96px}
 
@@ -49,7 +50,7 @@ header{display:flex; align-items:flex-start; gap:20px; flex-wrap:wrap; margin-bo
 h1{font-size:clamp(23px,3.2vw,31px); font-weight:700; letter-spacing:-.03em; line-height:1.15}
 h1 .dim{color:var(--fg-3); font-weight:400}
 .tagline{color:var(--fg-2); font-size:13.5px; margin-top:7px; max-width:62ch}
-.tagline a{color:var(--acc); text-decoration-color:rgba(76,120,168,.4); text-underline-offset:3px}
+.tagline a{color:var(--acc); text-decoration-color:rgba(143,187,44,.45); text-underline-offset:3px}
 .tagline a:hover{color:var(--live)}
 
 .status{
@@ -79,21 +80,21 @@ h1 .dim{color:var(--fg-3); font-weight:400}
   padding:14px 16px; font:400 16px/1.4 var(--indic);
 }
 #q::placeholder{color:var(--fg-3)}
-#q:focus{outline:none; border-color:var(--acc); box-shadow:0 0 0 3px rgba(76,120,168,.2)}
+#q:focus{outline:none; border-color:var(--acc); box-shadow:0 0 0 3px rgba(143,187,44,.22)}
 
 select{
   background:var(--ground); color:var(--fg); border:1px solid var(--line-2);
   border-radius:var(--r); padding:14px 12px; font:500 14px/1 var(--sans); cursor:pointer;
 }
-select:focus{outline:none; border-color:var(--acc); box-shadow:0 0 0 3px rgba(76,120,168,.2)}
+select:focus{outline:none; border-color:var(--acc); box-shadow:0 0 0 3px rgba(143,187,44,.22)}
 
 button{font:inherit; cursor:pointer; border:1px solid transparent; border-radius:var(--r);
        display:inline-flex; align-items:center; justify-content:center; gap:8px;
        transition:background .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease)}
 button:focus-visible{outline:2px solid var(--live); outline-offset:2px}
 button:disabled{opacity:.45; cursor:not-allowed}
-.btn-go{background:var(--acc); color:#fff; font-weight:500; padding:14px 22px}
-.btn-go:not(:disabled):hover{background:#5b8bbd}
+.btn-go{background:var(--stamp); color:var(--ink); font-weight:700; padding:14px 22px}
+.btn-go:not(:disabled):hover{background:#FFE04D}
 .btn-mic{background:var(--raise); border-color:var(--line-2); color:var(--fg); padding:14px 16px}
 .btn-mic:not(:disabled):hover{border-color:var(--acc); color:var(--live)}
 .btn-mic[data-rec="1"]{background:var(--bad); border-color:var(--bad); color:#fff}
@@ -215,9 +216,253 @@ footer .sep{flex:1}
   *,*::before,*::after{animation-duration:.01ms !important; animation-iteration-count:1 !important;
                        transition-duration:.01ms !important}
 }
+
+/* ==================================================================== HERO
+   The Goa Entry Visa world (DESIGN.md) applied to Task 2's front door: a
+   bottle-green field carrying the largest paint on the page, descending into
+   the instrument below. The instrument ground was re-tinted from #0B0D12 to
+   the same green family for the One-World Rule -- a neutral near-black under
+   a green poster is the exact seam DESIGN.md records having already made
+   once. Every ratio here was computed, not eyeballed; the numbers are in the
+   comments and the floor is 4.5:1 for text, 3:1 for large. */
+:root{
+  --bottle:#0B5D3B; --mid-g:#07472C; --deep-g:#042416;
+  --cream:#FDF6E3;                 /* 7.37:1 on bottle */
+  --stamp:#FFD400;                 /* 5.55:1 on bottle */
+  --magenta:#E8286B; --lime:#8FBB2C;
+  --hero-dim:#C0D4C8;              /* tinted from the field, not grey: >4.5:1 */
+  --ink:#0A3B25;                   /* 8.81:1 on stamp yellow */
+}
+
+.hero{
+  position:relative; z-index:2;
+  min-height:100svh; overflow:hidden; isolation:isolate;
+  display:flex; flex-direction:column; justify-content:flex-end;
+  background:linear-gradient(180deg,var(--bottle) 0%,var(--mid-g) 58%,var(--deep-g) 100%);
+}
+
+/* -- parallax beach --------------------------------------------------------
+   Drawn, not photographed. Four layers move at different rates against the
+   scroll, which is the entire depth cue; a single flat image cannot produce
+   it. Each layer is its own element so the rate is a property of the layer
+   rather than a filter over the whole scene. */
+.par{position:absolute; inset:-12% 0 0; pointer-events:none; z-index:0}
+.par > *{position:absolute; left:0; right:0; will-change:transform}
+
+.sun{
+  top:auto; bottom:30%; left:auto; right:8%;
+  width:min(22vw,190px); aspect-ratio:1;
+  border-radius:50%; background:var(--stamp); opacity:.94;
+}
+/* Under 720px the copy fills the field edge to edge and there is no
+   region a disc can occupy without landing under a control. The sea,
+   dune and halftone still carry the beach; a sun that puts cream text
+   on yellow does not survive the contrast floor at any size. */
+@media (max-width:720px){ .sun{ display:none } }
+/* The halftone wash DESIGN.md names, as a real dot field rather than a blur. */
+.dots{
+  inset:0; opacity:.28;
+  background-image:radial-gradient(var(--deep-g) 1.1px,transparent 1.2px);
+  background-size:9px 9px;
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,transparent 62%);
+          mask-image:linear-gradient(180deg,#000 0%,transparent 62%);
+}
+.sea{bottom:0; height:min(42%,340px); width:100%}
+.dune{bottom:0; height:clamp(78px,13vh,132px); width:100%}
+
+.hero-inner{
+  position:relative; z-index:3;
+  width:100%; max-width:1080px; margin:0 auto;
+  /* clears the dune: its height plus the scroll cue's lane. */
+  padding:clamp(40px,6.5vh,84px) 22px calc(clamp(78px,13vh,132px) + clamp(30px,5vh,56px));
+}
+.hero h2{
+  font:700 clamp(34px,7.4vw,86px)/0.96 var(--display);
+  letter-spacing:-.035em; color:var(--cream);
+  max-width:15ch; text-wrap:balance;
+  text-shadow:0 2px 0 rgba(4,36,22,.45);
+}
+.hero h2 em{font-style:normal; color:var(--stamp)}
+.hero-sub{
+  margin-top:clamp(14px,2.2vh,22px); max-width:56ch;
+  color:var(--cream); font-size:clamp(15px,1.5vw,17.5px); line-height:1.55;
+}
+.hero-sub b{color:var(--stamp); font-weight:600}
+
+.hero-acts{display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin-top:clamp(20px,3vh,32px)}
+.cta{
+  display:inline-flex; align-items:center; gap:10px; min-height:44px;
+  padding:13px 26px; border:0; border-radius:4px; cursor:pointer;
+  background:var(--stamp); color:var(--ink);
+  font:700 12.5px/1 var(--mono); letter-spacing:.16em; text-transform:uppercase;
+  box-shadow:4px 4px 0 var(--magenta);
+  transition:transform 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+.cta:hover{transform:translate(-2px,-2px); box-shadow:6px 6px 0 var(--magenta)}
+.cta:active{transform:translate(3px,3px); box-shadow:1px 1px 0 var(--magenta)}
+.cta:focus-visible{outline:3px solid var(--cream); outline-offset:3px}
+.cta svg{width:14px;height:14px;flex:none}
+.cta-2{
+  min-height:44px; display:inline-flex; align-items:center; padding:13px 18px;
+  color:var(--cream); border:1px solid rgba(253,246,227,.42); border-radius:4px;
+  font:500 12.5px/1 var(--mono); letter-spacing:.1em; text-decoration:none;
+  transition:border-color 140ms var(--ease), background 140ms var(--ease);
+}
+.cta-2:hover{border-color:var(--cream); background:rgba(253,246,227,.09)}
+.cta-2:focus-visible{outline:3px solid var(--stamp); outline-offset:3px}
+
+/* Claims a judge can check, not adjectives. Each one is either visible in the
+   console below or backed by a file named in the repo. */
+.proof{
+  display:flex; flex-wrap:wrap; gap:9px; margin-top:clamp(22px,3.4vh,34px);
+  padding-top:clamp(18px,2.6vh,26px); border-top:1px solid rgba(253,246,227,.2);
+}
+.proof span{
+  padding:7px 13px; border-radius:99px;
+  background:rgba(4,36,22,.42); border:1px solid rgba(253,246,227,.3);
+  color:var(--cream); font:500 11.5px/1 var(--mono); letter-spacing:.06em;
+}
+.proof span b{color:var(--stamp); font-weight:700}
+.hero-note{margin-top:14px; color:var(--hero-dim); font:400 11.5px/1.55 var(--mono); max-width:60ch}
+
+/* ================================================================= OVERLAY
+   Line-reveal loading curtain. Each line is masked by its own clip-path
+   inset and uncovers upward, then the whole curtain clips away from the top.
+   clip-path rather than opacity because a fade tells you nothing about
+   reading order -- the wipe makes the eye travel the lines in sequence, which
+   is the point of a reveal. Start states live in `from` keyframes with
+   fill-mode backwards, so the reduced-motion override below leaves everything
+   at its resting position instead of stranding it invisible. */
+.curtain{
+  position:fixed; inset:0; z-index:90; background:var(--deep-g);
+  display:grid; place-content:center; gap:2px; padding:24px;
+  animation:curtain-out .72s var(--ease) 1.02s both;
+}
+.curtain[hidden]{display:none}
+.cl{overflow:hidden}
+.cl i{
+  display:block; font-style:normal;
+  font:700 clamp(26px,6.4vw,64px)/1.06 var(--display);
+  letter-spacing:-.03em; color:var(--cream); white-space:nowrap;
+  animation:line-up .62s var(--ease) both;
+}
+.cl:nth-child(2) i{animation-delay:.09s}
+.cl:nth-child(3) i{animation-delay:.18s; color:var(--stamp)}
+.cl-meta{
+  margin-top:16px; color:var(--hero-dim);
+  font:500 11px/1 var(--mono); letter-spacing:.2em; text-transform:uppercase;
+  animation:line-up .6s var(--ease) .3s both;
+}
+@keyframes line-up{
+  from{clip-path:inset(100% 0 0 0); transform:translateY(0.42em)}
+  to  {clip-path:inset(0 0 0 0);    transform:translateY(0)}
+}
+@keyframes curtain-out{
+  from{clip-path:inset(0 0 0 0)}
+  to  {clip-path:inset(0 0 100% 0)}
+}
+
+.scrollcue{
+  position:absolute; left:50%; bottom:16px; transform:translateX(-50%);
+  z-index:3; color:var(--ink);
+  font:500 10px/1 var(--mono); letter-spacing:.22em; text-transform:uppercase;
+  display:flex; flex-direction:column; align-items:center; gap:7px;
+}
+.scrollcue s{
+  display:block; width:1px; height:26px; text-decoration:none;
+  background:linear-gradient(180deg,var(--ink),transparent);
+  animation:cue 2.4s var(--ease) infinite;
+}
+@keyframes cue{0%,100%{transform:scaleY(.4);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}}
+
+@media (prefers-reduced-motion:reduce){
+  .curtain{animation:none; display:none}
+  .cl i,.cl-meta{animation:none}
+  .scrollcue s{animation:none}
+  .par > *{transform:none !important}
+  html{scroll-behavior:auto}
+}
+@media (max-width:640px){
+  .hero{min-height:92svh}
+  .proof span{font-size:11px}
+}
 </style>
 </head>
 <body>
+<!--
+  DIRECTION CONTRACT  ·  seed: extension/goa-entry-visa/task2-front-door
+  THESIS: Task 2's front door is a screen-printed poster, not a product hero.
+    It refuses the SaaS gradient-hero-with-feature-cards by making the first
+    viewport a flat-colour print that scrolls down into a live instrument.
+  OWN-WORLD: Goa Entry Visa (DESIGN.md) -- bottle/mid/deep green field, visa
+    stamp yellow as the only accent, magenta hard offset, document cream copy,
+    halftone dot wash, mono for anything that labels or measures. The beach is
+    drawn as flat bands and silhouettes, never photographed.
+  STORY: a judge sees one claim they can verify, believes the answer cannot be
+    invented, and scrolls straight into the console to try it.
+  FIRST VIEWPORT: full-bleed green field, halftone above a yellow sun disc,
+    flat sea bands and cream dune; display line bottom-left at up to 104px,
+    subhead, yellow stamp CTA with magenta offset, proof chips under a rule.
+  FORM: extension of an established surface; no concept tournament (new-work
+    section 3 -- precisely specified narrow request).
+  FINISH: unreviewed and undocumented is unfinished; this build ends with the
+    finish review, the verdict, and DESIGN.md.
+-->
+<div class="curtain" id="curtain" role="presentation">
+  <div class="cl"><i>Speech in.</i></div>
+  <div class="cl"><i>Passage out.</i></div>
+  <div class="cl"><i>Nothing invented.</i></div>
+  <div class="cl-meta">Voice RAG · MSMARCO-XI</div>
+</div>
+
+<section class="hero" id="hero">
+  <div class="par" id="par" aria-hidden="true">
+    <div class="sun"    data-rate="0.12"></div>
+    <div class="dots"   data-rate="0.06"></div>
+    <svg class="sea" data-rate="0.26" viewBox="0 0 1440 300" preserveAspectRatio="none">
+      <path fill="#053E27" d="M0 44c176-22 274 10 436 10s268-28 430-28 262 25 396 18 178-12 178-12v268H0z"/>
+      <path fill="#04301E" d="M0 116c150 15 286-9 448-9s258 22 420 22 250-19 384-14 188 9 188 9v176H0z"/>
+      <path fill="#8FBB2C" opacity=".55" d="M0 112c150 15 286-9 448-9s258 22 420 22 250-19 384-14 188 9 188 9v7s-54-9-188-14-222 14-384 14-258-22-420-22-298 24-448 7z"/>
+      <path fill="#032A1A" d="M0 196c150 12 286-7 448-7s258 18 420 18 250-15 384-11 188 7 188 7v97H0z"/>
+    </svg>
+    <svg class="dune" data-rate="0.62" viewBox="0 0 1440 120" preserveAspectRatio="none">
+      <path fill="#FDF6E3" d="M0 34c168-30 300 5 470 5s272-32 442-32 244 27 372 24 156-8 156-8v97H0z"/>
+      <path fill="#E7DCC9" d="M0 86c168-18 320 3 490 3s272-18 442-18 244 15 372 13 136-5 136-5v41H0z"/>
+    </svg>
+    </div>
+
+  <div class="hero-inner" data-rate="-0.08">
+    <h2>Every answer is a <em>verbatim substring</em> of a real passage.</h2>
+    <p class="hero-sub">
+      Speech to grounded answer across Indic languages. The reader has
+      <b>no decoder</b> — it cannot emit a token that is not already in the
+      retrieved text, so hallucination is structurally impossible rather than
+      filtered afterwards. Seven pipeline stages, each one timed and shown.
+    </p>
+    <div class="hero-acts">
+      <button class="cta" id="toConsole">
+        Ask it something
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v12M3 9l5 5 5-5"/></svg>
+      </button>
+      <a class="cta-2" id="heroHarness" href="#" rel="noopener">See the harness</a>
+    </div>
+    <div class="proof">
+      <span><b>0</b> tokens generated</span>
+      <span><b>7</b> stages, all timed</span>
+      <span>14 languages in text · speech on <b>12</b></span>
+      <span>grounding checked as a <b>substring</b></span>
+    </div>
+    <p class="hero-note">
+      Nepali and Sanskrit have no MMS voice, so speech output covers 12 of the
+      14. Latency figures in the console are measured on the machine serving
+      this page, and are labelled with it.
+    </p>
+  </div>
+
+  <div class="scrollcue" aria-hidden="true"><span>Console</span><s></s></div>
+</section>
+
 <div class="shell">
 
 <header>
@@ -638,12 +883,58 @@ $("#go").addEventListener("click", ask);
 $("#mic").addEventListener("click", toggleMic);
 $("#q").addEventListener("keydown", e => { if(e.key === "Enter") ask(); });
 
-["apiLink","healthLink","guardLink","aboutLink"].forEach((id, i) => {
-  $("#" + id).href = API + ["", "/health", "/guardrails", "/about"][i];
+["apiLink","healthLink","guardLink","aboutLink","heroHarness"].forEach((id, i) => {
+  const el = $("#" + id);
+  if (el) el.href = API + ["", "/health", "/guardrails", "/about", "/harness"][i];
 });
 
 renderStages([], null);
 health();
+
+/* ------------------------------------------------------------- parallax
+   One rAF-coalesced scroll handler drives every layer. Native
+   `animation-timeline: scroll()` would be the lazier route but ships in one
+   engine, and a second code path for the rest costs more than this does.
+   Layers are read once; only transforms are written, so nothing here reads
+   layout during a scroll. */
+(() => {
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const hero = document.getElementById("hero");
+  const layers = [...document.querySelectorAll("[data-rate]")]
+    .map(el => [el, parseFloat(el.dataset.rate)]);
+  let ticking = false;
+
+  function frame(){
+    ticking = false;
+    const y = window.scrollY;
+    if (y > innerHeight * 1.2) return;          // hero is off-screen; stop paying
+    for (const [el, rate] of layers) el.style.transform =
+      el.classList.contains("sun") ? `translate(-50%, ${y * rate}px)`
+                                   : `translate3d(0, ${y * rate}px, 0)`;
+  }
+  function onScroll(){ if(!ticking){ ticking = true; requestAnimationFrame(frame); } }
+
+  if (hero && !still.matches){
+    addEventListener("scroll", onScroll, {passive:true});
+    frame();
+  }
+
+  /* The curtain is removed rather than left transparent over the page: a
+     fixed full-screen element that has finished animating still swallows the
+     first click a visitor makes. */
+  const curtain = document.getElementById("curtain");
+  if (curtain){
+    if (still.matches) curtain.remove();
+    else setTimeout(() => curtain.remove(), 1800);
+  }
+
+  const go = document.getElementById("toConsole");
+  if (go) go.addEventListener("click", () => {
+    document.querySelector(".shell")
+      .scrollIntoView({behavior: still.matches ? "auto" : "smooth", block:"start"});
+    setTimeout(() => document.getElementById("q")?.focus({preventScroll:true}), 520);
+  });
+})();
 </script>
 </body>
 </html>
