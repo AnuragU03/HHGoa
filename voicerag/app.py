@@ -83,12 +83,21 @@ def build():
 
 app = build()
 
-# Set VOICERAG_NO_GRADIO=1 to skip the console. It is the only thing that
-# runs between a clean load and the failed bind, so this isolates it
-# without a code change -- and the API is the product either way.
+# Set VOICERAG_NO_GRADIO=1 to skip the console. The SSR crash below is fixed,
+# but the console is the only optional part of this file -- so if it ever
+# breaks the boot again, this drops it without a deploy. The API is the
+# product either way.
 try:
     if os.environ.get("VOICERAG_NO_GRADIO", "").strip():
         raise RuntimeError("disabled by VOICERAG_NO_GRADIO")
+
+    # Gradio 5 defaults to SSR: mounting spawns a Node server that takes the
+    # PUBLIC port and proxies to Python behind it. That is fine when gradio
+    # owns the app, and fatal here -- it grabbed 7860 before uvicorn could,
+    # which is the whole "[Errno 98] address already in use" crash. Set before
+    # the import, so gradio never reads the default. FastAPI owns the port;
+    # the console is a passenger.
+    os.environ["GRADIO_SSR_MODE"] = "false"
     import gradio as gr
 
     langs = sorted(STATE["index"].langs) if STATE.get("index") else []
@@ -125,7 +134,15 @@ try:
         btn.click(ask, [q, lg], [a, v, tr])
         q.submit(ask, [q, lg], [a, v, tr])
 
-    app = gr.mount_gradio_app(app, demo, path="/gradio")
+    # Belt and braces: the env var above covers every gradio that reads it,
+    # the kwarg covers the rest. Guarded, because an unknown kwarg would
+    # drop the console entirely for a version that never had SSR.
+    import inspect
+
+    _ssr = ({"ssr_mode": False}
+            if "ssr_mode" in inspect.signature(gr.mount_gradio_app).parameters
+            else {})
+    app = gr.mount_gradio_app(app, demo, path="/gradio", **_ssr)
     print("==> gradio console mounted at /gradio")
 except Exception as exc:                       # noqa: BLE001
     # The API is the product. If the fallback console fails to build, serve

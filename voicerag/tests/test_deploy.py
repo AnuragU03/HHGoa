@@ -325,6 +325,16 @@ def test_zerogpu_function_is_declared():
     assert src.count("_gpu_probe") == 1, "the probe is referenced -- that burns quota"
 
 
+def test_gradio_ssr_is_off_before_the_import():
+    """Gradio 5 SSR spawns a Node server that takes the PUBLIC port and proxies
+    to Python. FastAPI owns the port here, so SSR turned a mounted console into
+    "[Errno 98] address already in use" on 7860. The env var must be set BEFORE
+    gradio is imported, or gradio has already resolved the default."""
+    src = (REPO / "app.py").read_text(encoding="utf-8")
+    assert 'GRADIO_SSR_MODE' in src, "SSR default restored; Node will take 7860"
+    assert (src.index('os.environ["GRADIO_SSR_MODE"]') < src.index("import gradio")),         "GRADIO_SSR_MODE is set after the gradio import, which is too late"
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:
