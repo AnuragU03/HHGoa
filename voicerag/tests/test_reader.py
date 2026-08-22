@@ -88,6 +88,18 @@ ts.sort()
 p50, p100 = ts[250], ts[-1]
 chk(p50 < 5.0, f"P50 {p50:.3f} ms < 5 ms")
 chk(p100 < 20.0, f"P100 {p100:.3f} ms < 20 ms")
+print("")
+print("[agglutinative Indic queries actually select a span]")
+_q   = "ಕಾರ್ಪೋರೇಷನ್ ಎಂದರೇನು"
+_hit = "ಕಾರ್ಪೋರೇಷನ್‌ಗಳು ಎಂದು ಕರೆಯಲಾಗುತ್ತದೆ."
+_other = "ಸ್ಟಾಕ್ ಮಾರುಕಟ್ಟೆ ತೆರೆಯಿತು."
+_p = [Passage("k:0", _other, 0.60), Passage("k:1", _hit, 0.61)]
+_s = LexicalSpanReader().read(_q, _p)
+# Before prefix folding every candidate scored 0, so the reader returned
+# whichever sorted first and reported conf 0.00 -- it was not choosing.
+chk(_s.score > 0.0, "confidence is non-zero on an inflected Indic match", _s.score)
+chk(_s.chunk_id == "k:1", "the passage containing the term is chosen", _s.chunk_id)
+
 print(f"       P50 {p50:.3f}  P70 {ts[350]:.3f}  P100 {p100:.3f} ms")
 
 

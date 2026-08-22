@@ -94,6 +94,13 @@ button{font:inherit; cursor:pointer; border:1px solid transparent; border-radius
 button:focus-visible{outline:2px solid var(--live); outline-offset:2px}
 button:disabled{opacity:.45; cursor:not-allowed}
 .btn-go{background:var(--stamp); color:var(--ink); font-weight:700; padding:14px 22px}
+/* Off by default: a typed question should not pay 3s of CPU synthesis it
+   never asked for. The voice path always speaks -- see toggleMic. */
+.speak-t{display:inline-flex; align-items:center; gap:7px; min-height:44px;
+  padding:0 12px; border:1px solid var(--line-2); border-radius:var(--r);
+  color:var(--fg-2); font:500 12.5px/1 var(--mono); cursor:pointer; user-select:none}
+.speak-t:hover{border-color:var(--acc); color:var(--fg)}
+.speak-t input{accent-color:var(--stamp); width:15px; height:15px; cursor:pointer}
 .btn-go:not(:disabled):hover{background:#FFE04D}
 .btn-mic{background:var(--raise); border-color:var(--line-2); color:var(--fg); padding:14px 16px}
 .btn-mic:not(:disabled):hover{border-color:var(--acc); color:var(--live)}
@@ -690,6 +697,9 @@ footer .sep{flex:1}
                 stroke-width="1" opacity="0"/>
       </svg>
     </button>
+    <label class="speak-t" title="MMS synthesis runs on CPU here and dominates the total">
+      <input type="checkbox" id="speak"> speak
+    </label>
     <button class="btn-go" id="go">
       <span id="goText">Ask</span>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -995,7 +1005,8 @@ async function send(path, body, label){
 function ask(){
   const q = $("#q").value.trim();
   if(!q){ $("#q").focus(); return; }
-  send("/api/ask", {query:q, lang:$("#lang").value, audio:true}, "Retrieving");
+  send("/api/ask", {query:q, lang:$("#lang").value,
+                    audio:$("#speak").checked}, "Retrieving");
 }
 
 /* ------------------------------------------------------------------ voice */

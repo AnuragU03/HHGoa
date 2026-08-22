@@ -387,6 +387,19 @@ def test_pages_read_timing_keys_the_harness_emits():
         assert not unknown, f"{rel} reads timing keys the harness never emits: {sorted(unknown)}"
 
 
+def test_typed_questions_do_not_pay_for_synthesis():
+    """MMS runs on CPU on the Space: 3365 ms for one Kannada sentence, against
+    110 ms for retrieval + guardrails + reader. Typed questions asked for it
+    unconditionally, so the page reported a 3.5 s pipeline for work nobody
+    requested. Speech out belongs to the speech path; the voice route still
+    sends no audio flag and the server default speaks."""
+    page = (REPO / "web" / "index.html").read_text(encoding="utf-8")
+    typed = page[page.index("function ask()"):page.index("/api/voice")]
+    assert "audio:true" not in typed.replace(" ", ""),         "the typed path hardcodes audio again"
+    assert 'audio:$("#speak").checked' in typed.replace(" ", ""),         "the typed path no longer honours the speak toggle"
+    assert 'id="speak"' in page, "the toggle it reads does not exist"
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:

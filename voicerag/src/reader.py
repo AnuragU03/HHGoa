@@ -102,6 +102,33 @@ def detect_answer_type(query: str) -> str:
 _ES_STEMS = ("s", "x", "z", "ch", "sh")
 
 
+_IND_PREFIX = 5
+
+
+def _fold_indic(t: str) -> str:
+    """Fold an Indic token to a prefix so inflected forms match.
+
+    The comment below used to say exact match is enough because query and
+    passage share a language. It is not: these morphologies are agglutinative,
+    so a live Kannada query for ಕಾರ್ಪೊರೇಷನ್ met ಕಾರ್ಪೊರೇಷನ್‌ಗಳು in the passage
+    and overlapped on nothing. Every candidate then scored 0, _confidence
+    returned 0 for a best score of 0, and the reader shipped whichever sentence
+    happened to sort first while reporting conf 0.00. It was not choosing.
+
+    A prefix cannot end on a combining mark: Indic vowel signs and viramas are
+    separate code points, and cutting before the base they attach to leaves a
+    fragment that matches things it should not.
+    """
+    if len(t) <= _IND_PREFIX:
+        return t
+    import unicodedata
+
+    p = t[:_IND_PREFIX]
+    while p and unicodedata.category(p[-1]) in ("Mn", "Mc"):
+        p = p[:-1]
+    return p or t[:_IND_PREFIX]
+
+
 def _stem(t: str) -> str:
     """Crude suffix strip for Latin script so 'eagle' matches 'eagles'.
 
@@ -114,7 +141,9 @@ def _stem(t: str) -> str:
     and chopping trailing characters destroys meaning. Query and passage are in
     the SAME language, so exact match already works there.
     """
-    if len(t) < 4 or not t.isascii() or not t.isalpha():
+    if not t.isascii():
+        return _fold_indic(t)
+    if len(t) < 4 or not t.isalpha():
         return t
     if t.endswith("ies") and len(t) > 4:
         return t[:-3] + "y"
