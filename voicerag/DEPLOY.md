@@ -17,50 +17,62 @@ build the index   ──►   <you>/voicerag-index ──► API + models      �
 
 ---
 
-## 0 · Make it its own repo — 5 min
+## 0 · Where the code lives — done
 
-`voicerag/` is currently untracked inside `hhgoa-entry-visa`, an unrelated
-project. The submission asks for a repo link, and the Space needs its own remote.
+`voicerag/` is a subdirectory of **AnuragU03/HHGoa**, alongside the unrelated
+builder-pass project. That is fine for the submission link:
+
+    https://github.com/AnuragU03/HHGoa/tree/main/voicerag
+
+It has one consequence, and it is the whole of step 1: a Hugging Face Space
+needs its `Dockerfile` at the **root** of the Space repo, so a plain
+`git push space main` would push `voicerag/Dockerfile` and the build would find
+nothing. `git subtree push` republishes the subdirectory as its own root.
+
+`.env` is already in `voicerag/.gitignore`. Confirm before every push — a key
+pushed once is public permanently, and rotating an ElevenLabs key on deadline
+night is not a thing you want to be doing:
 
 ```bash
-cd voicerag
-git init && git add -A && git commit -m "voice RAG over MSMARCO-XI"
-gh repo create voicerag --public --source=. --push
-```
-
-**Check `.env` is ignored before the first push.** A key pushed once is public
-permanently, and rotating an ElevenLabs key on deadline night is not a thing you
-want to be doing.
-
-```bash
-echo ".env" >> .gitignore && git check-ignore -v .env
+git check-ignore -v voicerag/.env
 ```
 
 ---
 
-## 1 · Create the Space — 2 min setup, ~12 min build
+## 1 · Create the Space — 2 min setup, ~15 min build
 
-New Space → **Docker** → blank → free CPU basic.
+[huggingface.co/new-space](https://huggingface.co/new-space) → name `voicerag`
+→ SDK **Docker** → template **Blank** → hardware **CPU basic (free)** → Create.
+
+Then, from the repo root — note `subtree`, not a plain push:
 
 ```bash
-git remote add space https://huggingface.co/spaces/<you>/voicerag
-git push space main
+git remote add space https://huggingface.co/spaces/AnuragU03/voicerag
+git subtree push --prefix voicerag space main
 ```
 
-The build bakes bge-m3 (2.3 GB) and four MMS voices into the image on purpose:
-a free Space sleeps, and the judge who wakes it should not be the one paying to
-download 2.3 GB.
+Password is a Hugging Face **write** token, not your account password:
+[huggingface.co/settings/tokens](https://huggingface.co/settings/tokens).
+
+The build bakes bge-m3 (2.3 GB) and four MMS voices into the image on purpose.
+A free Space sleeps after inactivity, and the judge who wakes it should not be
+the one paying to download 2.3 GB. That is why the build takes ~15 minutes and
+the cold start does not.
 
 Then **Settings → Variables and secrets**:
 
 | key | kind | value |
 |---|---|---|
-| `VOICERAG_INDEX_REPO` | variable | `<you>/voicerag-index` |
+| `VOICERAG_INDEX_REPO` | variable | `AnuragU03/voicerag-index` |
 | `VOICERAG_PREWARM` | variable | `hi,bn,kn,mr` |
-| `VOICERAG_CORS` | variable | `https://<your-app>.vercel.app` |
+| `VOICERAG_CORS` | variable | `https://<your-app>.vercel.app` (after step 3) |
 | `ELEVENLABS_API_KEY` | **secret** | your key — requirement 1 |
 
-It will boot and fail on a missing index until step 2. That is expected.
+Until step 2 publishes the index, `boot.py` exits with
+`VOICERAG_INDEX_REPO is not set` or a missing-manifest error. That is expected,
+and it is the log line that tells you the container is otherwise healthy.
+
+**Later pushes** are the same subtree command. It republishes only what changed.
 
 ---
 
