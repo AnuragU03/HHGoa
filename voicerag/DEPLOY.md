@@ -63,10 +63,25 @@ fallback; the real page is still at `/`.
 | SDK | **Gradio** → template **Blank** |
 | Hardware | **CPU basic** — free, 2 vCPU / 16 GB |
 
-Not ZeroGPU. It is free, but it is Gradio-only, capped at 5 GPU-minutes a day on
-a free account, and it *attaches* a GPU per call — seconds of acquisition
-overhead. For a demo whose whole claim is a 200 ms budget that reads worse, not
-better.
+**The new-Space form pre-selects ZeroGPU. Change it.** ZeroGPU is free and is a
+real GPU, but it is Gradio-only, capped at 5 GPU-minutes a day on a free
+account, and it *attaches* a GPU per call — seconds of acquisition overhead. For
+a demo whose whole claim is a 200 ms budget that reads worse, not better.
+
+If you leave it selected the Space fails before it builds, with
+
+```
+Configuration error
+torch version in requirements.txt is not compatible with ZeroGPU.
+Supported versions: 2.11.0, 2.10.0, 2.9.1, 2.8.0
+```
+
+which names torch but is really telling you the hardware is wrong. **Settings →
+Hardware → CPU basic** clears it; nothing in the repo needs to change. Only
+switch torch instead if you actually want ZeroGPU.
+
+**And make the Space public.** New Spaces default to private, and a private
+Space is a dead link for anyone but you — Settings → Change visibility.
 
 Then, from the repo root — `subtree`, because HF needs the app at **its** root
 and ours is one directory down:
@@ -185,6 +200,7 @@ once by hand from the Actions tab.
 
 ## 5 · Before you submit
 
+- [ ] The Space is **public** and the hardware is **CPU basic**, not ZeroGPU.
 - [ ] Open the Vercel link in a private window. Cold, on someone else's network.
 - [ ] Ask one real question per language. Confirm seven stages and a green budget bar.
 - [ ] Click the three dashed probe chips. Each must be *declined*, with a gate named.
