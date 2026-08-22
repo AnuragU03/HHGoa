@@ -7,7 +7,7 @@
 <meta name="description" content="Speech to answer in 14 Indic languages. Every pipeline stage timed and shown.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,700;6..96,900&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;700&family=Noto+Sans+Devanagari:wght@700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,700;6..96,900&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+Devanagari:wght@700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{
   /* Signal colours carried over from src/serve.py so the Space page and this
@@ -100,7 +100,18 @@ button:disabled{opacity:.45; cursor:not-allowed}
   padding:0 12px; border:1px solid var(--line-2); border-radius:var(--r);
   color:var(--fg-2); font:500 12.5px/1 var(--mono); cursor:pointer; user-select:none}
 .speak-t:hover{border-color:var(--acc); color:var(--fg)}
-.speak-t input{accent-color:var(--stamp); width:15px; height:15px; cursor:pointer}
+.speak-t input{
+  appearance:none; -webkit-appearance:none; margin:0;
+  width:16px; height:16px; border-radius:4px; cursor:pointer;
+  background:var(--well); border:1px solid var(--edge-t1); transition:.14s;
+}
+.speak-t input:checked{background:var(--sun); border-color:var(--sun)}
+/* The tick is drawn rather than a glyph, so it inherits the control's scale. */
+.speak-t input:checked::after{
+  content:""; display:block; width:4px; height:8px; margin:1px 0 0 5px;
+  border:solid var(--ink-goa); border-width:0 2px 2px 0; transform:rotate(45deg);
+}
+.speak-t input:focus-visible{outline:3px solid rgba(255,212,0,.35); outline-offset:2px}
 .btn-go:not(:disabled):hover{background:#FFE04D}
 .btn-mic{background:var(--raise); border-color:var(--line-2); color:var(--fg); padding:14px 16px}
 .btn-mic:not(:disabled):hover{border-color:var(--acc); color:var(--live)}
@@ -579,6 +590,101 @@ footer .sep{flex:1}
   .curtain{display:none; animation:none}
   .cl i,.cl-meta{animation:none}
   .h-par > *{transform:none !important}
+}
+
+/* ============================================== CONSOLE, IN TASK 1'S WORLD
+   Below the fold this page was a default form on a green background: native
+   select, hairline panels, IBM Plex. Task 1's app half already has a full
+   component vocabulary for exactly these parts, so the console inherits it
+   rather than inventing a second one. Values are Task 1's, verbatim.
+   Markup is untouched -- this retargets the tokens and the six components
+   that were reading as chrome. */
+:root{
+  --panel-0:#0A3A25; --panel-1:#07301F;
+  --well:#052014; --edge-t1:#63A183; --line-t1:#14392A;
+  --txt-t1:#EDE7DC; --dim:#9DB1A7; --dim-2:#8EA298;
+
+  /* Task 1's faces. Grotesk speaks, Mono labels -- there is no third. */
+  --sans:'Space Grotesk',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+
+  --ground:#03190F; --panel:var(--panel-0); --panel-2:var(--panel-1);
+  --raise:#0B3A25; --line:var(--line-t1); --line-2:var(--edge-t1);
+  --fg:var(--txt-t1); --fg-2:var(--dim); --fg-3:var(--dim-2);
+  --r:10px; --r-lg:14px;
+}
+
+/* Panels are a vertical gradient on a darker ground, bounded by one hairline.
+   No shadow: this system separates surfaces with tone, not elevation. */
+.shell .panel, .shell .ask, .shell .card{
+  background:linear-gradient(180deg,var(--panel-0),var(--panel-1));
+  border:1px solid var(--line-t1); border-radius:var(--r-lg);
+}
+.shell .lbl, .panel-t, .stage-sub, .meta{
+  font-family:var(--mono); letter-spacing:.18em; text-transform:uppercase;
+}
+
+/* Inputs sit in a well, not on the panel. The focus ring is the stamp yellow
+   at 22% -- the one accent, and the only thing that carries attention. */
+.shell input[type=text], .shell input:not([type=checkbox]), .shell select, #q{
+  background:var(--well); border:1px solid var(--edge-t1); border-radius:8px;
+  color:var(--txt-t1); font:inherit; font-size:16px; min-height:44px;
+  transition:.16s;
+}
+.shell input:focus, #q:focus, .shell select:focus{
+  outline:none; border-color:var(--sun); background:#0A2A1B;
+  box-shadow:0 0 0 3px rgba(255,212,0,.22);
+}
+/* The native select was the single loudest "form" tell on the page. */
+.shell select{
+  appearance:none; -webkit-appearance:none;
+  padding:11px 34px 11px 12px; cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),
+                   linear-gradient(135deg,var(--dim) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 51%, calc(100% - 13px) 51%;
+  background-size:5px 5px, 5px 5px; background-repeat:no-repeat;
+}
+.shell select:hover{border-color:var(--sun)}
+
+/* Buttons: one primary in stamp yellow per panel, the rest pressed green. */
+.btn-go{
+  background:var(--sun); color:var(--ink-goa); border:1px solid transparent;
+  border-radius:10px; font-weight:700; font-size:13.5px; min-height:44px;
+}
+.btn-go:not(:disabled):hover{filter:brightness(1.07); background:var(--sun)}
+.btn-mic{
+  background:#0B3A25; border:1px solid var(--edge-t1); color:var(--txt-t1);
+  border-radius:10px; min-height:44px;
+}
+.btn-mic:not(:disabled):hover{border-color:var(--edge-t1); background:#0F4A2F; color:var(--txt-t1)}
+.speak-t{border-color:var(--line-t1); font-family:var(--mono)}
+.speak-t:hover{border-color:var(--edge-t1); color:var(--txt-t1)}
+
+/* Sample chips are Task 1's chip: pale fill, ink border, full pill. */
+.shell .chip{
+  background:#E4F2E2; color:#0A3B25; border:1.5px solid #0A3B25;
+  border-radius:99px; font-family:var(--mono); font-size:11px; font-weight:700;
+}
+.shell .chip:hover{background:#FFF; border-color:var(--sun); color:#0A3B25}
+
+/* The console heading takes the app h1, with the accent word in stamp yellow. */
+.shell h1{font-family:var(--sans); letter-spacing:-.02em}
+.shell h1 .dim{color:var(--sun); font-weight:700}
+footer a, .tagline a{color:var(--lime)}
+footer a:hover, .tagline a:hover{color:var(--sun)}
+
+/* ================================================= SCROLL ZOOM ON THE HERO
+   The background scales up, blurs and fades as the hero leaves. Bounded on
+   purpose: blur on a full-bleed canvas is the expensive part, so it is capped
+   and the whole effect stops being written once the hero is off screen.
+   The copy does not move -- only the ground behind it recedes, which is what
+   makes it read as depth rather than as the page sliding. */
+.h-field, .h-par{
+  transform-origin:50% 62%;
+  will-change:transform, filter, opacity;
+}
+@media (prefers-reduced-motion:reduce){
+  .h-field, .h-par{transform:none !important; filter:none !important; opacity:1 !important}
 }
 </style>
 </head>
@@ -1113,13 +1219,32 @@ health();
     .map(el => [el, parseFloat(el.dataset.rate)]);
   let ticking = false;
 
+  const field = document.querySelector(".h-field");
+  const par   = document.querySelector(".h-par");
+
   function frame(){
     ticking = false;
-    const y = window.scrollY;
-    if (y > innerHeight * 1.2) return;          // hero is off-screen; stop paying
-    for (const [el, rate] of layers) el.style.transform =
-      el.classList.contains("sun") ? `translate(-50%, ${y * rate}px)`
-                                   : `translate3d(0, ${y * rate}px, 0)`;
+    const y = window.scrollY, vh = innerHeight;
+    if (y > vh * 1.25) return;                  // hero is gone; stop paying
+
+    // Scroll zoom: the ground scales up, blurs and fades while the copy holds
+    // still, so the hero reads as receding rather than as the page sliding.
+    // p is clamped to one viewport -- past that the effect is finished and
+    // the values stop changing, which is what keeps the blur bounded.
+    const p = Math.min(1, y / vh);
+    const zoom = `scale(${(1 + p * 0.28).toFixed(4)})`;
+    const blur = `blur(${(p * 14).toFixed(2)}px)`;
+    const fade = (1 - p * 0.85).toFixed(3);
+    for (const el of [field, par]){
+      if (!el) continue;
+      el.style.filter  = p > 0.002 ? blur : "";
+      el.style.opacity = fade;
+    }
+    // Parallax rides inside the zoom: each layer still travels at its own rate.
+    for (const [el, rate] of layers)
+      el.style.transform = `translate3d(0, ${(y * rate).toFixed(1)}px, 0)`;
+    if (field) field.style.transform = zoom;
+    if (par)   par.style.transform = zoom;
   }
   function onScroll(){ if(!ticking){ ticking = true; requestAnimationFrame(frame); } }
 
