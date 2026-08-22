@@ -158,12 +158,24 @@ def _serve_on_space(demo, port: int) -> None:
     The cost is the console, shadowed by the mount -- the page this app serves
     at / is the better demo anyway.
     """
+    import inspect
     import threading
 
+    import gradio as gr
     from starlette.routing import Mount
 
-    demo.launch(server_name="0.0.0.0", server_port=port, ssr_mode=False,
-                prevent_thread_lock=True, quiet=True, show_api=False)
+    # gradio 6 dropped show_api; a pinned-version kwarg list is a crash waiting
+    # for the next bump, and the Space is the only place it would surface.
+    want = {"server_name": "0.0.0.0", "server_port": port, "ssr_mode": False,
+            "prevent_thread_lock": True, "quiet": True, "show_api": False}
+    allowed = inspect.signature(gr.Blocks.launch).parameters
+    kw = {k: v for k, v in want.items() if k in allowed}
+    if "prevent_thread_lock" not in kw:
+        raise RuntimeError("gradio.launch cannot return; the API could not mount")
+    dropped = sorted(set(want) - set(kw))
+    if dropped:
+        print(f"==> gradio {gr.__version__} has no {dropped}", flush=True)
+    demo.launch(**kw)
     demo.app.router.routes.insert(0, Mount("/", app=app))
     print(f"==> gradio launched on {port}; API mounted in front of it", flush=True)
     threading.Event().wait()
