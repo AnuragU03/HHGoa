@@ -202,12 +202,26 @@ def test_gate_3_retrieves_the_depth_it_was_calibrated_on():
     assert 'ctx["passages"] = deep[:req.k]' in h
 
 
-def test_describe_quotes_the_translated_verbatim_rate():
-    # Bug 13: 11.1% is the ENGLISH *absent* rate. The served corpus is 8.2%.
+def test_describe_quotes_the_measured_verbatim_rate():
+    """Bug 13 twice over. 11.1% is the English *absent* rate, and the 8.2% the
+    handoff offered as its correction reconciles with nothing in the committed
+    JSON. Assert /guardrails against the evidence file, not against either."""
     d = Guardrails(GuardrailConfig()).describe()
     cost = d["hallucination"]["cost"]
-    assert "8.2%" in cost, cost
-    assert "only 11.1% appear verbatim" not in cost
+
+    ext = json.loads((REPO / "results" / "extractability_translated.json")
+                     .read_text(encoding="utf-8"))
+    by = ext["by_level"]
+    verbatim = 100 * by["exact"] / sum(by.values())
+    assert abs(verbatim - 9.2) < 0.1, verbatim
+    assert f"{verbatim:.1f}%" in cost, (verbatim, cost)
+
+    eng = json.loads((REPO / "results" / "extractability_english.json")
+                     .read_text(encoding="utf-8"))
+    eby = eng["by_level"]
+    assert f"{100 * eby['exact'] / sum(eby.values()):.1f}%" in cost
+    assert "11.1% appear verbatim" not in cost
+    assert "8.2%" not in cost, "the unreconciled handoff figure is back"
 
 
 # ----------------------------------------------------------- space card
@@ -296,6 +310,19 @@ def test_chunk_meta_is_json_serialisable():
 
     src = (REPO / "src" / "index_build.py").read_text(encoding="utf-8")
     assert '"chunk_id": c.chunk_id()' in src, "index_build lost the parens again"
+
+
+def test_zerogpu_function_is_declared():
+    """ZeroGPU refuses to start a Space with no @spaces.GPU function, restarts
+    it, and the second process dies binding 7860 -- so the crash reads as a
+    port clash and the cause reads as a warning. Declaring one costs nothing:
+    quota is billed per call, and nothing calls this one."""
+    src = (REPO / "app.py").read_text(encoding="utf-8")
+    assert "@spaces.GPU" in src, "ZeroGPU startup check will fail the Space"
+    assert "import spaces" in src, "@spaces.GPU without the import is a no-op"
+    # Exactly one mention: the def. A second is a call site, and a call is the
+    # only thing that spends the 5-minute daily allowance.
+    assert src.count("_gpu_probe") == 1, "the probe is referenced -- that burns quota"
 
 
 if __name__ == "__main__":

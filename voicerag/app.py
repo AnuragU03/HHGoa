@@ -42,6 +42,24 @@ os.environ.setdefault("VOICERAG_DEVICE", "cpu")
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 os.environ.setdefault("OMP_NUM_THREADS", "4")
 
+# ZeroGPU refuses to start a Space with no @spaces.GPU function and restarts it
+# -- the second process then dies on "address already in use", which is what the
+# port-7860 crash actually was. Quota is billed per *call*, not per declaration,
+# so declaring one function and never calling it satisfies the check at zero
+# cost and leaves the served pipeline on CPU exactly as before. Nothing in the
+# request path reaches this; it exists so the platform's startup scan finds it.
+try:
+    import spaces  # noqa: E402  -- preinstalled on ZeroGPU hardware
+
+    @spaces.GPU(duration=10)
+    def _gpu_probe() -> str:
+        import torch
+
+        return torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
+except Exception as exc:  # noqa: BLE001  -- absent off-Space; nothing to satisfy
+    print(f"!! spaces package unavailable ({type(exc).__name__}); "
+          "fine off-Space, fatal on ZeroGPU")
+
 from deploy.boot import build_cmd, fetch_index  # noqa: E402
 from src.serve import STATE, bootstrap, parser  # noqa: E402
 

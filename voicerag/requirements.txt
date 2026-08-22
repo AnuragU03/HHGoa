@@ -5,9 +5,10 @@
 # pins a version from that list, and NOT a +cpu build: the checker matches the
 # exact version string, and the CUDA wheel runs on CPU perfectly well.
 #
-# We never call @spaces.GPU. The app runs entirely on the Space's CPU
-# (VOICERAG_DEVICE=cpu in app.py), which means it consumes none of the free
-# tier's 5-minute daily GPU quota and can serve unlimited requests instead of
+# app.py DECLARES one @spaces.GPU function and never calls it. ZeroGPU refuses
+# to start a Space without one, but bills per call -- so the app runs entirely
+# on the Space's CPU (VOICERAG_DEVICE=cpu in app.py), consumes none of the free
+# tier's 5-minute daily GPU quota, and serves unlimited requests instead of
 # going dark the moment a judge exhausts it.
 torch==2.8.0
 

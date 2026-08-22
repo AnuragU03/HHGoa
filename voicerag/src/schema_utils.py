@@ -186,9 +186,10 @@ def pick_device(explicit: str | None = None) -> str:
     is attached, and autodetect would put bge-m3 on a device that cannot run a
     forward pass.
 
-    We never call @spaces.GPU. That is deliberate: the Space then consumes none
-    of the free tier's 5-minute daily GPU quota and can serve unlimited
-    requests, instead of going dark when a judge exhausts it.
+    app.py declares one @spaces.GPU function -- ZeroGPU refuses to start a Space
+    without one -- and never calls it. Quota is billed per call, so the Space
+    consumes none of the free tier's 5-minute daily allowance and can serve
+    unlimited requests, instead of going dark when a judge exhausts it.
     """
     import os
 
