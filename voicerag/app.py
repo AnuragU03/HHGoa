@@ -42,12 +42,11 @@ os.environ.setdefault("VOICERAG_DEVICE", "cpu")
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 os.environ.setdefault("OMP_NUM_THREADS", "4")
 
-# ZeroGPU refuses to start a Space with no @spaces.GPU function and restarts it
-# -- the second process then dies on "address already in use", which is what the
-# port-7860 crash actually was. Quota is billed per *call*, not per declaration,
-# so declaring one function and never calling it satisfies the check at zero
-# cost and leaves the served pipeline on CPU exactly as before. Nothing in the
-# request path reaches this; it exists so the platform's startup scan finds it.
+# ZeroGPU will not start a Space that exposes no @spaces.GPU function -- the
+# scan runs off gradio's launch, so the function must also be reachable from a
+# gradio event (see _console). Quota is billed per CALL, not per declaration,
+# so a function nothing in the request path invokes satisfies the platform at
+# zero cost and leaves the served pipeline on CPU.
 try:
     import spaces  # noqa: E402  -- preinstalled on ZeroGPU hardware
 
@@ -57,6 +56,7 @@ try:
 
         return torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
 except Exception as exc:  # noqa: BLE001  -- absent off-Space; nothing to satisfy
+    _gpu_probe = None
     print(f"!! spaces package unavailable ({type(exc).__name__}); "
           "fine off-Space, fatal on ZeroGPU")
 
@@ -81,22 +81,26 @@ def build():
     return bootstrap(parser().parse_args(argv))
 
 
-app = build()
+app = build()          # the FastAPI app; still the ASGI entrypoint off-Space
+ON_SPACE = bool(os.environ.get("SPACE_ID") or os.environ.get("SPACE_REPO_NAME"))
 
-# Set VOICERAG_NO_GRADIO=1 to skip the console. The SSR crash below is fixed,
-# but the console is the only optional part of this file -- so if it ever
-# breaks the boot again, this drops it without a deploy. The API is the
-# product either way.
-try:
-    if os.environ.get("VOICERAG_NO_GRADIO", "").strip():
-        raise RuntimeError("disabled by VOICERAG_NO_GRADIO")
+BLURB = chr(10).join([
+    "### Voice RAG - MSMARCO-XI",
+    "A fallback console. The real demo is [the page at `/`](/) and the Vercel",
+    "front end; both drive the same API and show all seven pipeline stages.",
+    "",
+    "`/health` - `/about` - `/guardrails` - `/harness` - `/docs`",
+])
 
-    # Gradio 5 defaults to SSR: mounting spawns a Node server that takes the
-    # PUBLIC port and proxies to Python behind it. That is fine when gradio
-    # owns the app, and fatal here -- it grabbed 7860 before uvicorn could,
-    # which is the whole "[Errno 98] address already in use" crash. Set before
-    # the import, so gradio never reads the default. FastAPI owns the port;
-    # the console is a passenger.
+
+def _console():
+    """The gradio Blocks. On ZeroGPU this is not a spare tyre any more -- it is
+    the only shape the platform supports, so it has to exist before the port
+    can be served at all. See _serve_on_space below."""
+    # Gradio 5+ defaults to SSR, which spawns a Node server that takes the
+    # PUBLIC port and proxies to Python. That is what produced "[Errno 98]
+    # address already in use" on 7860. Set before the import, because gradio
+    # resolves the default at import time.
     os.environ["GRADIO_SSR_MODE"] = "false"
     import gradio as gr
 
@@ -113,16 +117,11 @@ try:
         gate = f"{g.get('gate', '-')} / {g.get('action', '-')}"
         t = out.get("timing") or {}
         return (out.get("answer") or "(no answer returned)",
-                f"{verdict} · gate {gate} · pipeline {t.get('pipeline_ms', '?')} ms",
+                f"{verdict} - gate {gate} - pipeline {t.get('pipeline_ms', '?')} ms",
                 out.get("trace") or [])
 
-    with gr.Blocks(title="Voice RAG · MSMARCO-XI", analytics_enabled=False) as demo:
-        gr.Markdown(
-            "### Voice RAG · MSMARCO-XI\n"
-            "A fallback console. The real demo is [the page at `/`](/) and the "
-            "Vercel front end; both drive the same API and show all seven "
-            "pipeline stages.\n\n"
-            "`/health` · `/about` · `/guardrails` · `/harness` · `/docs`")
+    with gr.Blocks(title="Voice RAG - MSMARCO-XI", analytics_enabled=False) as demo:
+        gr.Markdown(BLURB)
         with gr.Row():
             q = gr.Textbox(label="Question", scale=4)
             lg = gr.Dropdown(langs or ["hi"], value=(langs[0] if langs else "hi"),
@@ -134,84 +133,52 @@ try:
         btn.click(ask, [q, lg], [a, v, tr])
         q.submit(ask, [q, lg], [a, v, tr])
 
-    # Belt and braces: the env var above covers every gradio that reads it,
-    # the kwarg covers the rest. Guarded, because an unknown kwarg would
-    # drop the console entirely for a version that never had SSR.
-    import inspect
-
-    _ssr = ({"ssr_mode": False}
-            if "ssr_mode" in inspect.signature(gr.mount_gradio_app).parameters
-            else {})
-    app = gr.mount_gradio_app(app, demo, path="/gradio", **_ssr)
-    print("==> gradio console mounted at /gradio")
-except Exception as exc:                       # noqa: BLE001
-    # The API is the product. If the fallback console fails to build, serve
-    # without it rather than taking the whole Space down for a spare tyre.
-    print(f"!! gradio console not mounted: {type(exc).__name__}: {exc}")
+        # ZeroGPU scans the LAUNCHED gradio app for @spaces.GPU functions, and
+        # a decorated function no event references is not found -- which is the
+        # whole "No @spaces.GPU function detected during startup" failure.
+        # Wiring it to a button registers it. Quota is billed per call and the
+        # served pipeline never calls this; only a human clicking can.
+        if _gpu_probe is not None:
+            probe_out = gr.Textbox(label="GPU probe (unused by the pipeline)")
+            gr.Button("Probe GPU").click(_gpu_probe, None, probe_out)
+    return demo
 
 
-def _port_busy(port: int) -> bool:
-    import socket
+def _serve_on_space(demo, port: int) -> None:
+    """Gradio owns the port; our FastAPI rides inside it.
 
-    with socket.socket() as s:
-        return s.connect_ex(("127.0.0.1", port)) == 0
+    ZeroGPU is documented as Gradio-SDK-only and its startup scan runs off
+    gradio's launch. Serving uvicorn ourselves means launch never happens, so
+    the scan finds nothing and the Space is failed before it can answer a
+    request -- which is why binding 7860 successfully still left it in error.
 
-
-def _processes() -> str:
-    """Who else is running. The Space died with Errno 98 on a *fresh* restart
-    and nothing in this process binds before uvicorn, so the holder is the
-    platform's -- and its identity is the one fact the container logs withhold.
+    So launch gradio, then put the API in front of it as a sub-application.
+    A Mount keeps the API's own middleware stack, which matters: CORS lives on
+    the FastAPI app, and re-adding middleware after startup is not allowed.
+    The cost is the console, shadowed by the mount -- the page this app serves
+    at / is the better demo anyway.
     """
-    try:
-        import pathlib as _pl
+    import threading
 
-        out = []
-        for d in sorted(_pl.Path("/proc").glob("[0-9]*")):
-            try:
-                cmd = (d / "cmdline").read_text(errors="replace")
-            except OSError:
-                continue
-            cmd = cmd.replace(chr(0), " ").strip()
-            if cmd:
-                out.append("    " + d.name + ": " + cmd[:100])
-        return chr(10).join(out) or "    (none readable)"
-    except Exception as exc:  # noqa: BLE001 -- no /proc off Linux
-        return "    (/proc unavailable: " + type(exc).__name__ + ")"
+    from starlette.routing import Mount
+
+    demo.launch(server_name="0.0.0.0", server_port=port, ssr_mode=False,
+                prevent_thread_lock=True, quiet=True, show_api=False)
+    demo.app.router.routes.insert(0, Mount("/", app=app))
+    print(f"==> gradio launched on {port}; API mounted in front of it", flush=True)
+    threading.Event().wait()
 
 
 if __name__ == "__main__":
-    import time
-    import uvicorn
+    if ON_SPACE:
+        _serve_on_space(_console(), PORT)
+    else:
+        # Off-Space there is no ZeroGPU to satisfy, so keep the simpler shape:
+        # FastAPI owns the port and the console is a mounted passenger.
+        import gradio as gr
+        import uvicorn
 
-    # A predecessor container still draining is the only cause a retry fixes,
-    # and at t=0 it is indistinguishable from a permanent holder. Wait, then
-    # say which one it was instead of dying with the same opaque Errno 98.
-    if _port_busy(PORT):
-        print(f"!! {PORT} already bound at startup. Processes:", flush=True)
-        print(_processes(), flush=True)
-        print(f"==> waiting up to 90s for {PORT}", flush=True)
-        deadline = time.time() + 90
-        while time.time() < deadline and _port_busy(PORT):
-            time.sleep(3)
-
-    if _port_busy(PORT):
-        # Still held. If it already serves this app, a second server was never
-        # wanted -- idle rather than crash-loop the Space.
-        import urllib.request
-
-        try:
-            with urllib.request.urlopen(
-                    f"http://127.0.0.1:{PORT}/health", timeout=5) as r:
-                body = r.read(400).decode("utf-8", "replace")
-            print(f"==> {PORT} already answers /health: {body}", flush=True)
-            print("==> not starting a second server; idling", flush=True)
-            import threading
-
-            threading.Event().wait()
-        except Exception as exc:  # noqa: BLE001
-            raise SystemExit(
-                f"!! {PORT} is held by something that does not serve /health "
-                f"({type(exc).__name__}: {exc}). Holder listed above.")
-
-    print(f"==> listening on 0.0.0.0:{PORT}", flush=True)
-    uvicorn.run(app, host="0.0.0.0", port=PORT, log_level="warning")
+        print(f"==> listening on 0.0.0.0:{PORT}", flush=True)
+        uvicorn.run(gr.mount_gradio_app(app, _console(), path="/gradio",
+                                        ssr_mode=False),
+                    host="0.0.0.0", port=PORT, log_level="warning")

@@ -320,19 +320,49 @@ def test_zerogpu_function_is_declared():
     src = (REPO / "app.py").read_text(encoding="utf-8")
     assert "@spaces.GPU" in src, "ZeroGPU startup check will fail the Space"
     assert "import spaces" in src, "@spaces.GPU without the import is a no-op"
-    # Exactly one mention: the def. A second is a call site, and a call is the
-    # only thing that spends the 5-minute daily allowance.
-    assert src.count("_gpu_probe") == 1, "the probe is referenced -- that burns quota"
+    # It is now referenced on purpose -- ZeroGPU only finds a function a gradio
+    # event reaches. What must never appear is a CALL, which is the only thing
+    # that spends the 5-minute daily allowance. Passing it to .click() is not
+    # a call; "_gpu_probe(" is, and the def line is the sole legitimate one.
+    assert src.count("_gpu_probe(") == 1, "the probe is invoked -- that burns quota"
+    assert ".click(_gpu_probe" in src, "unreferenced: ZeroGPU will not detect it"
+
+
+def test_zerogpu_shape_is_launch_not_uvicorn():
+    """ZeroGPU is Gradio-SDK-only and its startup scan runs off gradio's
+    launch, so serving uvicorn ourselves fails the Space even when the port
+    binds cleanly -- which is exactly what happened. On a Space gradio must
+    launch and the API rides inside it; off-Space the simpler shape stands."""
+    src = (REPO / "app.py").read_text(encoding="utf-8")
+    assert "demo.launch(" in src, "no launch: ZeroGPU will not detect the Space"
+    assert "ON_SPACE" in src, "the two shapes are not separated"
+    # A Mount, not a route splice: routes would lose the API's CORS middleware,
+    # and middleware cannot be re-added after the app has started.
+    assert 'Mount("/", app=app)' in src, "API must mount, to keep its middleware"
+
+
+def test_gpu_probe_survives_a_missing_spaces_package():
+    """Off-Space the import fails, and a bare `except: print` would leave
+    _gpu_probe undefined for the console to reference -- a NameError that only
+    ever fires where nobody is watching."""
+    src = (REPO / "app.py").read_text(encoding="utf-8")
+    blk = src[src.index("try:" + chr(10) + "    import spaces"):src.index("from deploy.boot")]
+    assert "_gpu_probe = None" in blk, "except branch leaves _gpu_probe undefined"
+    ns = {}
+    exec(compile(blk.replace("import spaces", "import spaces_absent_xyz"),
+                 "app.py", "exec"), ns)
+    assert ns["_gpu_probe"] is None
 
 
 def test_gradio_ssr_is_off_before_the_import():
-    """Gradio 5 SSR spawns a Node server that takes the PUBLIC port and proxies
-    to Python. FastAPI owns the port here, so SSR turned a mounted console into
-    "[Errno 98] address already in use" on 7860. The env var must be set BEFORE
-    gradio is imported, or gradio has already resolved the default."""
+    """Gradio 5+ SSR spawns a Node server that takes the PUBLIC port and
+    proxies to Python. That is what produced "[Errno 98] address already in
+    use" on 7860. The env var must be set BEFORE gradio is imported, or gradio
+    has already resolved the default."""
     src = (REPO / "app.py").read_text(encoding="utf-8")
-    assert 'GRADIO_SSR_MODE' in src, "SSR default restored; Node will take 7860"
+    assert "GRADIO_SSR_MODE" in src, "SSR default restored; Node will take 7860"
     assert (src.index('os.environ["GRADIO_SSR_MODE"]') < src.index("import gradio")),         "GRADIO_SSR_MODE is set after the gradio import, which is too late"
+    assert "ssr_mode=False" in src, "launch/mount must also pass ssr_mode"
 
 
 if __name__ == "__main__":
