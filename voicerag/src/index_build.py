@@ -125,7 +125,10 @@ def main() -> int:
             for doc in docs:
                 for c in chunker.chunk(doc):
                     chunks.append(c.text)
-                    meta.append({"chunk_id": c.chunk_id, "doc_id": doc.doc_id,
+                    # chunk_id is a METHOD on Chunk (n_words beside it is a
+                    # property), so the bare attribute is a bound method and
+                    # json.dumps dies -- after the embedding is already done.
+                    meta.append({"chunk_id": c.chunk_id(), "doc_id": doc.doc_id,
                                  "block_ids": list(c.block_ids or [])})
             if not chunks:
                 continue

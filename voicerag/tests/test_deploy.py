@@ -273,6 +273,31 @@ def test_serve_can_build_the_app_without_binding_a_port():
     assert "uvicorn.run" not in src_txt.split("def main()")[0],         "bootstrap must not bind a port"
 
 
+def test_chunk_meta_is_json_serialisable():
+    """The build embeds first and serialises second, so a bound method in the
+    meta dict costs the whole GPU run before it surfaces. Chunk.chunk_id is a
+    method while Chunk.n_words beside it is a property, which is the trap."""
+    from src.chunkers.base import Document
+    from src.chunkers.strategies import build as build_chunker
+
+    doc = Document.from_blocks(
+        "q1", "kn", ["a corporation is a legal entity " * 12,
+                     "shareholders elect a board " * 12], ["q1:0", "q1:1"])
+    chunks = build_chunker("FW").chunk(doc)
+    assert chunks, "fixture produced no chunks"
+
+    meta = [{"chunk_id": c.chunk_id(), "doc_id": doc.doc_id,
+             "block_ids": list(c.block_ids or [])} for c in chunks]
+    json.dumps({"texts": [c.text for c in chunks], "meta": meta},
+               ensure_ascii=False)
+
+    assert callable(chunks[0].chunk_id), "chunk_id stopped being a method"
+    assert isinstance(chunks[0].n_words, int), "n_words stopped being a property"
+
+    src = (REPO / "src" / "index_build.py").read_text(encoding="utf-8")
+    assert '"chunk_id": c.chunk_id()' in src, "index_build lost the parens again"
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:
