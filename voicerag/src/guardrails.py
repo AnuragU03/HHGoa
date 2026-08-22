@@ -311,14 +311,20 @@ class Guardrails:
                        "than estimating it.",
                 "cost": "extraction is capped at F1 0.715 on this corpus. Answers "
                         "average 19.19 words, and translation destroys their "
-                        "literal presence: 45.9% appear verbatim in the English "
-                        "source but only 8.2% in the translated corpus we serve, "
-                        "where 51.3% are absent outright. We traded the ceiling "
-                        "for the guarantee.",
-                "correction": "an earlier build quoted '11.1% verbatim' here. "
-                              "11.1% is the ENGLISH absent rate; the translated "
-                              "verbatim rate is 8.2%. See "
-                              "results/extractability_translated.json.",
+                        "literal presence. Measured over 42,000 answer/passage "
+                        "pairs (results/extractability_*.json), an answer occurs "
+                        "VERBATIM in its passage 45.9% of the time in the English "
+                        "source but only 9.2% in the translated corpus we serve. "
+                        "Allowing gaps (every answer token present, in order) "
+                        "raises that from 58.6% to just 14.0%. We traded the "
+                        "ceiling for the guarantee.",
+                "definitions": "verbatim = the normalised answer is a literal "
+                               "substring of the passage. See src/extractability.py.",
+                "correction": "an earlier build quoted '11.1% verbatim'. 11.1% is "
+                              "the ENGLISH *absent* rate, not a translated verbatim "
+                              "rate. The project handoff separately quoted 8.2%, "
+                              "which does not reconcile with the committed JSON "
+                              "either. The measured figure is 9.2%.",
             },
         }
 
