@@ -111,6 +111,9 @@ class AskRequest:
 class AskResponse:
     query: str = ""
     transcript: str = ""
+    # Provider annotations removed before retrieval. Reported rather than
+    # dropped quietly: the query we ran is not what the user said.
+    asr_dropped: list = field(default_factory=list)
     lang: str = "hi"
     strategy: str = ""
     answer: str = ""
@@ -127,7 +130,8 @@ class AskResponse:
 
     def as_dict(self) -> dict:
         return {
-            "query": self.query, "transcript": self.transcript, "lang": self.lang,
+            "query": self.query, "transcript": self.transcript,
+            "asr_dropped": self.asr_dropped, "lang": self.lang,
             "strategy": self.strategy, "answer": self.answer,
             "answered": self.answered, "confidence": self.confidence,
             "source_chunk": self.source_chunk, "passages": self.passages,
@@ -161,14 +165,31 @@ class Harness:
             raise exc
         import base64
         r = self.asr.transcribe(base64.b64decode(req.audio_wav_b64), req.lang)
-        ctx["transcript"] = r.text
+        ctx["transcript"] = r.text                 # verbatim, for display
         ctx["asr_provider"] = r.provider
         if not r.text:
             raise RuntimeError(f"{r.provider} returned an empty transcript")
+
+        # The provider annotates what it hears but cannot transcribe. Those
+        # tags are honest about the audio and poison as a query, so the raw
+        # text is what we SHOW and the cleaned text is what we SEARCH.
+        from src.textnorm import strip_audio_events
+
+        spoken, dropped = strip_audio_events(r.text)
+        ctx["spoken"] = spoken
+        ctx["asr_dropped"] = dropped
+        if not spoken:
+            # Nothing but noise. Saying so beats retrieving on a tag and
+            # presenting whatever came back as an answer to a question.
+            exc = RuntimeError(
+                f"{r.provider} heard no speech, only {', '.join(dropped)}. "
+                "Record again, closer to the microphone.")
+            exc.permanent = True
+            raise exc
         return r.text
 
     def _guard_input(self, ctx: dict):
-        q = ctx.get("transcript") or ctx["req"].query
+        q = ctx.get("spoken") or ctx.get("transcript") or ctx["req"].query
         ctx["query"] = q
         v = self.guards.check_input(q)
         ctx["verdict"] = v
@@ -259,6 +280,7 @@ class Harness:
 
         span = ctx.get("span")
         res.transcript = ctx.get("transcript", "")
+        res.asr_dropped = ctx.get("asr_dropped") or []
         res.strategy = ctx.get("strategy", "")
         res.passages = [{"chunk_id": p.chunk_id, "score": round(float(p.score), 4),
                          "text": p.text[:400]} for p in (ctx.get("passages") or [])]

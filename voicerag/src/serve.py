@@ -482,19 +482,25 @@ LANGS.forEach(l => { const o = document.createElement("option");
 function render(d){
   if(d.error){ $("#out").innerHTML = '<div class="card">'+d.error+'</div>'; return; }
   const t = d.timing || {};
+  // A gate can block before a stage runs; that stage has no timing at all.
+  const ms = v => (v === undefined || v === null) ? "&mdash;" : v + " ms";
   const psg = (d.passages||[]).slice(0,3).map(p =>
     '<div class="psg"><span class="pill">'+p.score.toFixed(3)+'</span>'+
     p.text.replace(/</g,"&lt;")+'</div>').join("");
   $("#out").innerHTML = '<div class="card">'+
     (d.transcript ? '<div class="lbl">heard</div><div style="margin-bottom:12px">'+
-      d.transcript+'</div>' : '')+
+      d.transcript.replace(/</g,"&lt;")+
+      ((d.asr_dropped||[]).length
+        ? '<div class="note">ignored as non-speech: '+
+          d.asr_dropped.join(" ").replace(/</g,"&lt;")+'</div>' : '')+
+      '</div>' : '')+
     '<div class="lbl">answer</div><div class="ans">'+(d.answer||"—")+'</div>'+
     '<div class="t">'+
       (t.asr_ms?'<span>ASR <b>'+t.asr_ms+' ms</b></span>':'')+
-      '<span>retrieve <b>'+t.retrieve_ms+' ms</b></span>'+
-      '<span>read <b>'+t.read_ms+' ms</b></span>'+
+      '<span>retrieve <b>'+ms(t.retrieve_ms)+'</b></span>'+
+      '<span>read <b>'+ms(t.read_ms)+'</b></span>'+
       (t.tts_ms?'<span>TTS <b>'+t.tts_ms+' ms</b></span>':'')+
-      '<span>total <b>'+t.total_ms+' ms</b></span>'+
+      '<span>total <b>'+ms(t.total_ms)+'</b></span>'+
       '<span>conf <b>'+d.confidence+'</b></span>'+
     '</div>'+
     '<div class="note">abstention: '+d.abstention+'</div>'+

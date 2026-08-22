@@ -72,5 +72,32 @@ def normalise(s: str, drop_punct: bool = False) -> str:
     return _WS.sub(" ", s).strip()
 
 
+_EVENT = re.compile(r"[\[(][^\[\]()]{0,40}[\])]")
+
+
+def strip_audio_events(s: str) -> tuple[str, list[str]]:
+    """Drop a speech-to-text provider's non-speech annotations.
+
+    ElevenLabs scribe_v1 tags what it hears but cannot transcribe inline, as
+    "[background noise]", "[music]", "(laughter)". Those tags are a faithful
+    description of the audio and useless as a query: they are English, they are
+    absent from an Indic corpus, and they pull retrieval toward whatever
+    passage happens to share their words. A live query came back as "Solar
+    system based [background noise]" and retrieved a chunk about weather
+    feeds.
+
+    Bracketed spans are removed wholesale rather than matched against a
+    vocabulary of known tags. Providers invent new ones, the list would rot,
+    and neither a spoken question nor an MS MARCO query contains brackets --
+    so the general rule costs nothing the specific one would have saved.
+    The length cap keeps a genuinely bracketed clause from vanishing.
+
+    Returns the cleaned text and the tags removed, so the caller can show what
+    was dropped instead of silently changing what the user said.
+    """
+    dropped = _EVENT.findall(s)
+    return _WS.sub(" ", _EVENT.sub(" ", s)).strip(), dropped
+
+
 def tokens(s: str) -> list[str]:
     return normalise(s, True).split()

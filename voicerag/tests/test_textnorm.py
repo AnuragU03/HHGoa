@@ -95,5 +95,19 @@ print("\n[normalise without drop_punct is unchanged]")
 chk(normalise("  Hello   World  ") == "hello world", "collapse + lowercase")
 chk(normalise("नमस्ते, दुनिया!") == "नमस्ते, दुनिया!", "punctuation kept when not dropping")
 
+print("")
+print("[audio-event tags never reach retrieval]")
+from src.textnorm import strip_audio_events as _ev
+chk(_ev("Solar system based [background noise]")[0] == "Solar system based",
+    "trailing provider tag removed")
+chk(_ev("[music] " + psg_hi)[0] == psg_hi, "leading tag removed, Indic text intact")
+chk(_ev("what is (laughter) the capital")[0] == "what is the capital",
+    "parenthesised tag removed mid-sentence")
+chk(_ev("[background noise]")[0] == "", "a transcript that is only noise cleans to empty")
+chk(_ev(psg_hi)[0] == psg_hi, "a clean query is returned untouched")
+_long = "cost (including all applicable taxes and the delivery surcharge) total"
+chk(_ev(_long)[0] == _long, "a long bracketed clause is content, not an annotation")
+chk(_ev("a [b] c (d)")[1] == ["[b]", "(d)"], "removed tags are reported, not swallowed")
+
 print(f"\n{'='*50}\n  {PASS} passed, {FAIL} failed\n{'='*50}")
 sys.exit(1 if FAIL else 0)
