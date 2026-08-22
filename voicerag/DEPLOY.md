@@ -76,9 +76,19 @@ torch version in requirements.txt is not compatible with ZeroGPU.
 Supported versions: 2.11.0, 2.10.0, 2.9.1, 2.8.0
 ```
 
-which names torch but is really telling you the hardware is wrong. **Settings →
-Hardware → CPU basic** clears it; nothing in the repo needs to change. Only
-switch torch instead if you actually want ZeroGPU.
+which names torch but is really telling you the hardware is wrong.
+
+**This is a one-way door on a free account.** Switching the hardware afterwards
+is refused:
+
+> Without a PRO subscription, you can't downgrade this Space to cpu-basic.
+> Pause it instead to stop hardware charges, or subscribe.
+
+and a paused Space serves nothing, so pausing is not a fix for a demo link. The
+only free way out is to **delete the Space and create it again with CPU basic
+selected**. That costs nothing but two minutes — the code is in git, the index
+lives in a separate dataset repo, and a Space holds no state worth keeping — but
+it is much cheaper to get right on the form.
 
 **And make the Space public.** New Spaces default to private, and a private
 Space is a dead link for anyone but you — Settings → Change visibility.
