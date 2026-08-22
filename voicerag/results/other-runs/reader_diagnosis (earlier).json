@@ -1,0 +1,185 @@
+{
+  "n_answerable": 2170,
+  "per_language": {
+    "as": {
+      "n": 155,
+      "reader_f1": 0.2818,
+      "oracle_picked": 0.5607,
+      "oracle_any": 0.826,
+      "oracle_em": 0.2,
+      "language": "Assamese"
+    },
+    "bn": {
+      "n": 155,
+      "reader_f1": 0.3362,
+      "oracle_picked": 0.6,
+      "oracle_any": 0.85,
+      "oracle_em": 0.1871,
+      "language": "Bengali"
+    },
+    "gu": {
+      "n": 155,
+      "reader_f1": 0.2947,
+      "oracle_picked": 0.5521,
+      "oracle_any": 0.8196,
+      "oracle_em": 0.1613,
+      "language": "Gujarati"
+    },
+    "hi": {
+      "n": 155,
+      "reader_f1": 0.3293,
+      "oracle_picked": 0.5958,
+      "oracle_any": 0.8724,
+      "oracle_em": 0.2065,
+      "language": "Hindi"
+    },
+    "kn": {
+      "n": 155,
+      "reader_f1": 0.2733,
+      "oracle_picked": 0.586,
+      "oracle_any": 0.8339,
+      "oracle_em": 0.1742,
+      "language": "Kannada"
+    },
+    "ml": {
+      "n": 155,
+      "reader_f1": 0.2788,
+      "oracle_picked": 0.5466,
+      "oracle_any": 0.841,
+      "oracle_em": 0.1742,
+      "language": "Malayalam"
+    },
+    "mr": {
+      "n": 155,
+      "reader_f1": 0.3065,
+      "oracle_picked": 0.5462,
+      "oracle_any": 0.8058,
+      "oracle_em": 0.1419,
+      "language": "Marathi"
+    },
+    "ne": {
+      "n": 155,
+      "reader_f1": 0.3021,
+      "oracle_picked": 0.5795,
+      "oracle_any": 0.8477,
+      "oracle_em": 0.1613,
+      "language": "Nepali"
+    },
+    "or": {
+      "n": 155,
+      "reader_f1": 0.2869,
+      "oracle_picked": 0.5869,
+      "oracle_any": 0.8317,
+      "oracle_em": 0.1935,
+      "language": "Odia"
+    },
+    "pa": {
+      "n": 155,
+      "reader_f1": 0.3212,
+      "oracle_picked": 0.6133,
+      "oracle_any": 0.8614,
+      "oracle_em": 0.2581,
+      "language": "Punjabi"
+    },
+    "sa": {
+      "n": 155,
+      "reader_f1": 0.2799,
+      "oracle_picked": 0.5242,
+      "oracle_any": 0.7837,
+      "oracle_em": 0.1032,
+      "language": "Sanskrit"
+    },
+    "ta": {
+      "n": 155,
+      "reader_f1": 0.333,
+      "oracle_picked": 0.5801,
+      "oracle_any": 0.8024,
+      "oracle_em": 0.1097,
+      "language": "Tamil"
+    },
+    "te": {
+      "n": 155,
+      "reader_f1": 0.3314,
+      "oracle_picked": 0.6349,
+      "oracle_any": 0.8558,
+      "oracle_em": 0.1806,
+      "language": "Telugu"
+    },
+    "ur": {
+      "n": 155,
+      "reader_f1": 0.2324,
+      "oracle_picked": 0.4793,
+      "oracle_any": 0.7967,
+      "oracle_em": 0.2129,
+      "language": "Urdu"
+    }
+  },
+  "overall": {
+    "reader_f1": 0.2991,
+    "oracle_picked": 0.5704,
+    "oracle_any": 0.8306,
+    "oracle_em": 0.176,
+    "reader_em": 0.0018
+  },
+  "loss_decomposition": {
+    "absent": 0.1694,
+    "passage_selection": 0.2602,
+    "span_selection": 0.2713
+  },
+  "examples": [
+    {
+      "lang": "as",
+      "query": "কৰ্পোৰেচন কি?",
+      "gold": "নিগম হৈছে এটা কোম্পানী বা মানুহৰ এটা গোট যিটোক আইনত একক সত্তা হিচাপে কাম কৰিবলৈ আৰু স্বীকৃ",
+      "reader": "যদি ষ্টক জাৰি কৰা হয়, তেন্তে কোম্পানীটো সাধাৰণতে ইয়াৰ শ্বেয়াৰহোল্ডাৰসকলৰ দ্বাৰা পৰোক্ষভ",
+      "oracle": "হ ছ এট ক ম প ন ব ম ন হৰ গ ট য ক আইনত একক সত ত আইনগতভ ৱ এজন ব যক ত হ চ প ক ম কৰ বল অন ম দ ত",
+      "reader_f1": 0.405,
+      "oracle_f1": 0.81
+    },
+    {
+      "lang": "as",
+      "query": "ৰেচেল কাৰ্চনে কিয় এক বাধ্যবাধকতা সহ্য কৰিবলৈ লিখিছিল",
+      "gold": "ৰেচেল কাৰ্চনে দ্য অব্লিগেশ্যন টু এণ্ডিউৰ লিখিছে কাৰণ তেওঁ বিশ্বাস কৰে যে মানুহে অবাঞ্চিত প",
+      "reader": "২ এজন মানুহ এক অত্যন্ত ঠাণ্ডা পুৱাৰে ইউকনত ভ্ৰমণ",
+      "oracle": "ক ৰ চন ব শ ব স কৰ য ম ন হ অব ঞ চ ত প ক পত গ আৰ আগ ছ ন ৰ ম ল কৰ বল চ ষ ট কৰ ৰ সময ত ত ও প ৰ",
+      "reader_f1": 0.186,
+      "oracle_f1": 0.818
+    },
+    {
+      "lang": "as",
+      "query": "ফ্ৰেংক গিফৰ্ডে কিমানগৰাকী মহিলাক বিয়া কৰাইছিল",
+      "gold": "ফ্ৰেংক গিফৰ্ডে তিনিগৰাকী মহিলাক বিয়া কৰাইছিল।",
+      "reader": "এএনইচিডিঅ'টিঅ', এএনইচিডিঅ'টিঅ'ৰ পিছত লাখ লাখ দৰ্শকৰ সন্মুখত ব্যক্তিগত আত্মবিশ্বাসেৰে কথা ক",
+      "oracle": "ক গ ফৰ ডৰ ক খ য ত ফ ল ণ ড ৰ ট উজড ক নত ন দ ব",
+      "reader_f1": 0.244,
+      "oracle_f1": 0.684
+    },
+    {
+      "lang": "as",
+      "query": "এটা ঈগলে কিমান দ্ৰুতগতিত ভ্ৰমণ কৰে",
+      "gold": "৩০ থেকে ৫৫ মাইল প্রতি ঘণ্টা",
+      "reader": "এটা ঈগল পোৱালিয়ে একেবাৰতে যিমান পাৰে খাব পাৰে, সিমান খাব, খাদ্য তাইৰ শস্যত সঞ্চয় কৰি ৰাখ",
+      "oracle": "৫৫ ম ইল প ৰত ঘণ ট",
+      "reader_f1": 0.089,
+      "oracle_f1": 0.706
+    },
+    {
+      "lang": "as",
+      "query": "ষ্টাবহাব টোল বিনামূলীয়া নম্বৰ",
+      "gold": "ষ্টাবহাবৰ টোল মুক্ত নম্বৰ হৈছে ৮৬৬-৭৮৮-২৪৮২।",
+      "reader": "ষ্টাবহাব টেলিফোন গ্ৰাহক সেৱা ফোন নম্বৰৰ হেল্পলাইন টোল মুক্ত হ'বও পাৰে বা নহ'বও পাৰে।",
+      "oracle": "৮৬৬ ৭৮৮ ২৪৮২ হ ছ ষ ট বহ বৰ শ ৰ ষ ঠ ট ল ম ক ত নম বৰ",
+      "reader_f1": 0.392,
+      "oracle_f1": 0.889
+    },
+    {
+      "lang": "as",
+      "query": "কেণ্টালুপ পূৰঠ হ'বলৈ কিমান সময় লাগে",
+      "gold": "৯০ দিন।",
+      "reader": "কেন্টালুপ লতাবোৰ সাধাৰণতে বীজৰ পৰা পকা ফললৈ বৃদ্ধি হ'বলৈ ৯০ দিন সময় লয়।",
+      "oracle": "৯০ দ ন",
+      "reader_f1": 0.207,
+      "oracle_f1": 1.0
+    }
+  ]
+}

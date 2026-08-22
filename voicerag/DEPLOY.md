@@ -4,10 +4,16 @@ Ordered. Each step says what it costs and what proves it worked. Nothing here
 needs the GPU pod except step 2, and step 2 runs on free Colab.
 
 **The one idea:** the pod was only ever needed to *build* the index. Serving is a
-numpy matmul over float16 vectors plus one short query embedding — measured on
-CPU at P50 143 ms / P70 152 ms / P100 230 ms, 99% inside the 200 ms budget
-(`voicerag_data/results/latency_embed.json`). Once the index lives somewhere
-durable, nothing about the demo depends on a machine that can disappear.
+numpy matmul over float16 vectors plus one short query embedding, so it runs
+correctly on a free CPU box and the link never goes down with a pod.
+
+**What that does NOT buy you:** the 200 ms result.
+`results/cpu_optimisation.json` marks `p100_within_budget` **false** for every
+configuration tried — best P100 303.5 ms at 12 threads, on a 224-core host. This
+Space has 2 vCPU. The 200 ms figure is a **GPU** measurement
+(P50 8.93 / P70 9.30 / P100 13.17 ms, `scripts/bench_latency.py`) and must always
+be quoted with that hardware named. Requirement 4 asks you to *submit* P50/P70/P100
+across a reasonable number of queries — not to reproduce them on the demo host.
 
 ```
 Colab T4 (once)          HF dataset            HF Space (free CPU)      Vercel
@@ -170,7 +176,11 @@ Say this plainly rather than letting a judge discover it:
   network and voice; folding them into one number would make the search look
   slow when it is the cheap part. The page reports them beside the budget, not
   inside it.
-- Latency figures come from a 224-core host. A free Space has **2 vCPU** and will
-  be slower — quote the measured numbers with the hardware named, and if you
-  want a number for the Space, run `scripts/bench_latency.py` against it and
-  report both.
+- **Latency is a GPU result.** P50 8.93 / P70 9.30 / P100 13.17 ms for
+  retrieval + guardrails + reader. CPU was measured and rejected: every config in
+  `results/cpu_optimisation.json` fails P100, best 303.5 ms on 224 cores. Quote the
+  GPU numbers with the hardware named; never imply the free Space produced them.
+- **`pipeline_ms` includes TTS.** `harness.py:_finish` excludes only
+  `transcribe_ms`. So a *text* request is ~9 ms and a *voice* request carries MMS
+  synthesis inside the same number and will exceed 200 ms. That is not a
+  regression — it is what the number means. Say which path a figure came from.

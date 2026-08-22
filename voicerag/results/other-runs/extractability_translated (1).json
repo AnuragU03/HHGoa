@@ -1,0 +1,148 @@
+{
+  "pair": "translated",
+  "answer_field": "answer",
+  "passage_key": "text",
+  "n_checked": 42000,
+  "by_level": {
+    "none": 21543,
+    "overlap80": 15791,
+    "exact": 3459,
+    "subseq": 1207
+  },
+  "by_query_type": {
+    "DESCRIPTION": {
+      "none": 14116,
+      "overlap80": 11576,
+      "subseq": 781,
+      "exact": 2353
+    },
+    "NUMERIC": {
+      "none": 5005,
+      "overlap80": 2812,
+      "exact": 816,
+      "subseq": 299
+    },
+    "ENTITY": {
+      "overlap80": 789,
+      "none": 1527,
+      "exact": 192,
+      "subseq": 82
+    },
+    "LOCATION": {
+      "overlap80": 208,
+      "none": 281,
+      "exact": 46,
+      "subseq": 25
+    },
+    "PERSON": {
+      "overlap80": 406,
+      "none": 614,
+      "exact": 52,
+      "subseq": 20
+    }
+  },
+  "by_language": {
+    "as": {
+      "none": 1675,
+      "overlap80": 1044,
+      "exact": 228,
+      "subseq": 53
+    },
+    "bn": {
+      "subseq": 98,
+      "none": 1284,
+      "exact": 307,
+      "overlap80": 1311
+    },
+    "gu": {
+      "overlap80": 1200,
+      "none": 1412,
+      "exact": 294,
+      "subseq": 94
+    },
+    "hi": {
+      "overlap80": 1649,
+      "none": 863,
+      "subseq": 179,
+      "exact": 309
+    },
+    "kn": {
+      "none": 1874,
+      "overlap80": 893,
+      "subseq": 45,
+      "exact": 188
+    },
+    "ml": {
+      "none": 1971,
+      "subseq": 58,
+      "overlap80": 800,
+      "exact": 171
+    },
+    "mr": {
+      "overlap80": 908,
+      "none": 1816,
+      "exact": 203,
+      "subseq": 73
+    },
+    "ne": {
+      "none": 1348,
+      "exact": 328,
+      "overlap80": 1222,
+      "subseq": 102
+    },
+    "or": {
+      "overlap80": 813,
+      "none": 2015,
+      "exact": 140,
+      "subseq": 32
+    },
+    "pa": {
+      "subseq": 154,
+      "overlap80": 1626,
+      "none": 879,
+      "exact": 341
+    },
+    "sa": {
+      "none": 2190,
+      "subseq": 34,
+      "overlap80": 667,
+      "exact": 109
+    },
+    "ta": {
+      "overlap80": 872,
+      "none": 1888,
+      "exact": 187,
+      "subseq": 53
+    },
+    "te": {
+      "none": 1500,
+      "overlap80": 1115,
+      "exact": 284,
+      "subseq": 101
+    },
+    "ur": {
+      "overlap80": 1671,
+      "none": 828,
+      "exact": 370,
+      "subseq": 131
+    }
+  },
+  "strict_pct_by_language": {
+    "as": 9.37,
+    "bn": 13.5,
+    "gu": 12.93,
+    "hi": 16.27,
+    "kn": 7.77,
+    "ml": 7.63,
+    "mr": 9.2,
+    "ne": 14.33,
+    "or": 5.73,
+    "pa": 16.5,
+    "sa": 4.77,
+    "ta": 8.0,
+    "te": 12.83,
+    "ur": 16.7
+  },
+  "strict_pct": 11.11,
+  "loose_pct": 48.71
+}

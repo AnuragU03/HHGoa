@@ -1,0 +1,163 @@
+{
+  "model": "BAAI/bge-m3",
+  "level": "passage",
+  "n_per_lang": 2000,
+  "per_language": {
+    "as": {
+      "language": "Assamese",
+      "n_samples": 2000,
+      "fertility_vs_english": 1.7633,
+      "tokens_per_word": 2.9639,
+      "en_tokens_per_word": 1.4745,
+      "mean_tokens": 146.0,
+      "mean_words": 49.2,
+      "en_mean_tokens": 82.8,
+      "chunks_at_256_rel_english": 1.763
+    },
+    "bn": {
+      "language": "Bengali",
+      "n_samples": 2000,
+      "fertility_vs_english": 1.3284,
+      "tokens_per_word": 2.2227,
+      "en_tokens_per_word": 1.4745,
+      "mean_tokens": 110.0,
+      "mean_words": 49.5,
+      "en_mean_tokens": 82.8,
+      "chunks_at_256_rel_english": 1.328
+    },
+    "gu": {
+      "language": "Gujarati",
+      "n_samples": 2000,
+      "fertility_vs_english": 1.3788,
+      "tokens_per_word": 2.117,
+      "en_tokens_per_word": 1.4745,
+      "mean_tokens": 114.1,
+      "mean_words": 53.9,
+      "en_mean_tokens": 82.8,
+      "chunks_at_256_rel_english": 1.379
+    },
+    "hi": {
+      "language": "Hindi",
+      "n_samples": 2000,
+      "fertility_vs_english": 1.2443,
+      "tokens_per_word": 1.564,
+      "en_tokens_per_word": 1.4745,
+      "mean_tokens": 103.0,
+      "mean_words": 65.9,
+      "en_mean_tokens": 82.8,
+      "chunks_at_256_rel_english": 1.244
+    },
+    "kn": {
+      "language": "Kannada",
+      "n_samples": 2000,
+      "fertility_vs_english": 1.3651,
+      "tokens_per_word": 2.6916,
+      "en_tokens_per_word": 1.4745,
+      "mean_tokens": 113.0,
+      "mean_words": 42.0,
+      "en_mean_tokens": 82.8,
+      "chunks_at_256_rel_english": 1.365
+    },
+    "ml": {
+      "language": "Malayalam",
+      "n_samples": 2000,
+      "fertility_vs_english": 1.3641,
+      "tokens_per_word": 2.7909,
+      "en_tokens_per_word": 1.4745,
+      "mean_tokens": 112.9,
+      "mean_words": 40.5,
+      "en_mean_tokens": 82.8,
+      "chunks_at_256_rel_english": 1.364
+    },
+    "mr": {
+      "language": "Marathi",
+      "n_samples": 2000,
+      "fertility_vs_english": 1.2547,
+      "tokens_per_word": 2.0629,
+      "en_tokens_per_word": 1.4745,
+      "mean_tokens": 103.9,
+      "mean_words": 50.3,
+      "en_mean_tokens": 82.8,
+      "chunks_at_256_rel_english": 1.255
+    },
+    "ne": {
+      "language": "Nepali",
+      "n_samples": 2000,
+      "fertility_vs_english": 1.2292,
+      "tokens_per_word": 2.0201,
+      "en_tokens_per_word": 1.4745,
+      "mean_tokens": 101.7,
+      "mean_words": 50.4,
+      "en_mean_tokens": 82.8,
+      "chunks_at_256_rel_english": 1.229
+    },
+    "or": {
+      "language": "Odia",
+      "n_samples": 2000,
+      "fertility_vs_english": 1.4597,
+      "tokens_per_word": 2.2551,
+      "en_tokens_per_word": 1.4745,
+      "mean_tokens": 120.8,
+      "mean_words": 53.6,
+      "en_mean_tokens": 82.8,
+      "chunks_at_256_rel_english": 1.46
+    },
+    "pa": {
+      "language": "Punjabi",
+      "n_samples": 2000,
+      "fertility_vs_english": 1.533,
+      "tokens_per_word": 1.9415,
+      "en_tokens_per_word": 1.4745,
+      "mean_tokens": 126.9,
+      "mean_words": 65.4,
+      "en_mean_tokens": 82.8,
+      "chunks_at_256_rel_english": 1.533
+    },
+    "sa": {
+      "language": "Sanskrit",
+      "n_samples": 2000,
+      "fertility_vs_english": 1.8082,
+      "tokens_per_word": 3.2512,
+      "en_tokens_per_word": 1.4745,
+      "mean_tokens": 149.7,
+      "mean_words": 46.0,
+      "en_mean_tokens": 82.8,
+      "chunks_at_256_rel_english": 1.808
+    },
+    "ta": {
+      "language": "Tamil",
+      "n_samples": 2000,
+      "fertility_vs_english": 1.3155,
+      "tokens_per_word": 2.4113,
+      "en_tokens_per_word": 1.4745,
+      "mean_tokens": 108.9,
+      "mean_words": 45.2,
+      "en_mean_tokens": 82.8,
+      "chunks_at_256_rel_english": 1.316
+    },
+    "te": {
+      "language": "Telugu",
+      "n_samples": 2000,
+      "fertility_vs_english": 1.2878,
+      "tokens_per_word": 2.3778,
+      "en_tokens_per_word": 1.442,
+      "mean_tokens": 102.3,
+      "mean_words": 43.0,
+      "en_mean_tokens": 79.5,
+      "chunks_at_256_rel_english": 1.288
+    },
+    "ur": {
+      "language": "Urdu",
+      "n_samples": 2000,
+      "fertility_vs_english": 1.2394,
+      "tokens_per_word": 1.3983,
+      "en_tokens_per_word": 1.4745,
+      "mean_tokens": 102.6,
+      "mean_words": 73.4,
+      "en_mean_tokens": 82.8,
+      "chunks_at_256_rel_english": 1.239
+    }
+  },
+  "fertility_ratio_max_over_min": 1.471,
+  "verdict": "CHUNK IN WORD/SENTENCE SPACE. A fixed token budget is not comparable across languages."
+}

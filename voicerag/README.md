@@ -19,9 +19,12 @@ Voice → Sarvam **or** ElevenLabs STT → chunk/retrieve over MSMARCO-XI (14 In
 
 The GPU pod that built the index is not needed to serve it. The served index is
 float16 `.npy` plus a JSON of chunk texts, searched with a numpy matmul — no
-FAISS, no GPU. The only tensor work per request is embedding one short query,
-measured on CPU at P50 143 ms / P70 152 ms / P100 230 ms
-(`voicerag_data/results/latency_embed.json`).
+FAISS, no GPU — so the demo runs on free, always-on infrastructure.
+
+That buys **availability, not latency.** The 200 ms result is a GPU measurement
+(P50 8.93 / P70 9.30 / P100 13.17 ms). CPU was measured and rejected: every
+configuration in `results/cpu_optimisation.json` fails P100, best 303.5 ms at 12
+threads on a 224-core host.
 
 So the demo runs on free, always-on infrastructure and the link never changes:
 

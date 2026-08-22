@@ -226,6 +226,7 @@ footer .sep{flex:1}
     <p class="tagline">
       Speak or type a question in 14 Indic languages. Every stage of the pipeline is
       timed separately and shown below &mdash; including the stages that refuse to answer.
+      Only speech-to-text sits outside the budget: it is a mandated third-party API.
       <a id="apiLink" href="#" rel="noopener">Backend</a>
     </p>
   </div>
@@ -275,7 +276,7 @@ footer .sep{flex:1}
     <div class="budget">
       <div class="budget-top">
         <div class="budget-v" id="budgetV">&mdash;<span>ms</span></div>
-        <div class="budget-lbl">retrieval + reader + guardrails, against a 200 ms budget</div>
+        <div class="budget-lbl" id="budgetLbl">against a 200 ms budget</div>
       </div>
       <div class="meter" id="meter"><i></i></div>
       <div class="meter-ticks"><span>0</span><span>100</span><span>200 ms</span></div>
@@ -443,12 +444,18 @@ function renderBudget(t){
       fill(Math.min(100, (ms / budget) * 100), 5);
   });
 
-  /* ASR and TTS are network and voice, not retrieval. Folding them into one
-     number would make the search look slow when it is the cheap part, so they
-     are reported beside the budget rather than inside it. */
+  /* What pipeline_ms actually is: harness.py:_finish sums every stage EXCEPT
+     transcribe_ms. Speech synthesis is therefore INSIDE the budget, and a voice
+     request legitimately blows it where a text request does not. Saying
+     otherwise on the page would be the pleasant version, not the true one. */
+  const spoken = (t.tts_ms ?? 0) > 0;
+  $("#budgetLbl").innerHTML = spoken
+    ? "retrieval + guardrails + reader <b>+ speech synthesis</b>,<br>against a 200 ms budget"
+    : "retrieval + guardrails + reader,<br>against a 200 ms budget";
+
   const parts = [];
-  if(t.asr_ms) parts.push(`speech-to-text <b>${t.asr_ms.toFixed(0)} ms</b>`);
-  if(t.tts_ms) parts.push(`text-to-speech <b>${t.tts_ms.toFixed(0)} ms</b>`);
+  if(t.asr_ms) parts.push(`speech-to-text, excluded <b>${t.asr_ms.toFixed(0)} ms</b>`);
+  if(spoken)   parts.push(`of which synthesis <b>${t.tts_ms.toFixed(0)} ms</b>`);
   parts.push(`end to end <b>${(t.total_ms ?? ms).toFixed(0)} ms</b>`);
   $("#voiceSplit").innerHTML = parts.map(p => `<span>${p}</span>`).join("");
 }

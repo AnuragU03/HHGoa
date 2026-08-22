@@ -1,0 +1,11 @@
+{
+  "device": "cpu",
+  "model": "BAAI/bge-m3",
+  "stage": "embed_query",
+  "n": 200,
+  "mean": 144.3,
+  "p50": 143.34,
+  "p70": 152.11,
+  "p100": 229.9,
+  "within_budget_pct": 99.0
+}

@@ -1,0 +1,47 @@
+{
+  "tau_extract": 0.9496,
+  "per_lang": {
+    "as": {
+      "tau_extract": 0.9213
+    },
+    "bn": {
+      "tau_extract": 0.9173
+    },
+    "gu": {
+      "tau_extract": 0.9203
+    },
+    "hi": {
+      "tau_extract": 0.909
+    },
+    "kn": {
+      "tau_extract": 0.8926
+    },
+    "ml": {
+      "tau_extract": 0.9491
+    },
+    "mr": {
+      "tau_extract": 0.9496
+    },
+    "ne": {
+      "tau_extract": 0.9483
+    },
+    "or": {
+      "tau_extract": 0.9109
+    },
+    "pa": {
+      "tau_extract": 0.9067
+    },
+    "sa": {
+      "tau_extract": 0.9343
+    },
+    "ta": {
+      "tau_extract": 0.9425
+    },
+    "te": {
+      "tau_extract": 0.9362
+    },
+    "ur": {
+      "tau_extract": 0.8609
+    }
+  }
+}

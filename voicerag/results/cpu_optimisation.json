@@ -1,0 +1,78 @@
+{
+  "configs": [
+    {
+      "config": "threads=1",
+      "n": 60,
+      "mean": 477.2,
+      "p50": 455.3,
+      "p70": 511.7,
+      "p100": 712.8,
+      "p100_within_budget": false,
+      "threads": 1
+    },
+    {
+      "config": "threads=2",
+      "n": 60,
+      "mean": 537.3,
+      "p50": 606.7,
+      "p70": 641.8,
+      "p100": 769.7,
+      "p100_within_budget": false,
+      "threads": 2
+    },
+    {
+      "config": "threads=4",
+      "n": 60,
+      "mean": 120.9,
+      "p50": 113.1,
+      "p70": 120.2,
+      "p100": 557.6,
+      "p100_within_budget": false,
+      "threads": 4
+    },
+    {
+      "config": "threads=6",
+      "n": 60,
+      "mean": 186.5,
+      "p50": 188.3,
+      "p70": 207.5,
+      "p100": 323.0,
+      "p100_within_budget": false,
+      "threads": 6
+    },
+    {
+      "config": "threads=12",
+      "n": 60,
+      "mean": 212.9,
+      "p50": 206.8,
+      "p70": 223.7,
+      "p100": 303.5,
+      "p100_within_budget": false,
+      "threads": 12
+    },
+    {
+      "config": "int8 dynamic",
+      "n": 60,
+      "mean": 222.1,
+      "p50": 214.5,
+      "p70": 243.0,
+      "p100": 324.5,
+      "p100_within_budget": false,
+      "threads": 12,
+      "quantised": true
+    }
+  ],
+  "best_threads": 12,
+  "int8": {
+    "config": "int8 dynamic",
+    "n": 60,
+    "mean": 222.1,
+    "p50": 214.5,
+    "p70": 243.0,
+    "p100": 324.5,
+    "p100_within_budget": false,
+    "threads": 12,
+    "quantised": true
+  },
+  "agreement": null
+}
