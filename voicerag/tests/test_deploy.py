@@ -365,6 +365,28 @@ def test_gradio_ssr_is_off_before_the_import():
     assert "ssr_mode=False" in src, "launch/mount must also pass ssr_mode"
 
 
+def test_pages_read_timing_keys_the_harness_emits():
+    """The harness names every timing after its stage: speak_ms, transcribe_ms.
+    Both pages read tts_ms and asr_ms, which never exist -- so the budget line
+    said "retrieval + guardrails + reader" over a number carrying 877 ms of
+    speech synthesis. A missing key reads as absent, not as an error, which is
+    why it survived. Any t.<x>_ms a page reads must be a key harness emits."""
+    import re
+
+    # Stage names are declared inline in _stages; read them from the source so
+    # this test needs no built index to run.
+    hsrc = (REPO / "src" / "harness.py").read_text(encoding="utf-8")
+    stages = re.findall(r'Stage\("([a-z_]+)"', hsrc)
+    assert len(stages) >= 7, f"expected 7 stages, found {stages}"
+    allowed = {n + "_ms" for n in stages} | {"total_ms", "pipeline_ms", "budget_ms"}
+
+    for rel in ("web/index.html", "src/serve.py"):
+        text = (REPO / rel).read_text(encoding="utf-8")
+        used = set(re.findall(r"t\.([a-z_]+_ms)", text))
+        unknown = used - allowed
+        assert not unknown, f"{rel} reads timing keys the harness never emits: {sorted(unknown)}"
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:

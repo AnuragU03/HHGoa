@@ -496,10 +496,10 @@ function render(d){
       '</div>' : '')+
     '<div class="lbl">answer</div><div class="ans">'+(d.answer||"—")+'</div>'+
     '<div class="t">'+
-      (t.asr_ms?'<span>ASR <b>'+t.asr_ms+' ms</b></span>':'')+
+      (t.transcribe_ms?'<span>ASR <b>'+t.transcribe_ms+' ms</b></span>':'')+
       '<span>retrieve <b>'+ms(t.retrieve_ms)+'</b></span>'+
       '<span>read <b>'+ms(t.read_ms)+'</b></span>'+
-      (t.tts_ms?'<span>TTS <b>'+t.tts_ms+' ms</b></span>':'')+
+      (t.speak_ms?'<span>TTS <b>'+t.speak_ms+' ms</b></span>':'')+
       '<span>total <b>'+ms(t.total_ms)+'</b></span>'+
       '<span>conf <b>'+d.confidence+'</b></span>'+
     '</div>'+

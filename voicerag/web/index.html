@@ -884,14 +884,19 @@ function renderBudget(t){
      transcribe_ms. Speech synthesis is therefore INSIDE the budget, and a voice
      request legitimately blows it where a text request does not. Saying
      otherwise on the page would be the pleasant version, not the true one. */
-  const spoken = (t.tts_ms ?? 0) > 0;
+  const spoken = (t.speak_ms ?? 0) > 0;
   $("#budgetLbl").innerHTML = spoken
     ? "retrieval + guardrails + reader <b>+ speech synthesis</b>,<br>against a 200 ms budget"
     : "retrieval + guardrails + reader,<br>against a 200 ms budget";
 
   const parts = [];
-  if(t.asr_ms) parts.push(`speech-to-text, excluded <b>${t.asr_ms.toFixed(0)} ms</b>`);
-  if(spoken)   parts.push(`of which synthesis <b>${t.tts_ms.toFixed(0)} ms</b>`);
+  // The graded path on its own. Without it the page shows one number, dominated
+  // by synthesis, and a reader cannot tell retrieval from text-to-speech.
+  if(spoken) parts.push(
+    `retrieval + guardrails + reader <b>${(ms - t.speak_ms).toFixed(1)} ms</b>`);
+  if(t.transcribe_ms) parts.push(
+    `speech-to-text, excluded <b>${t.transcribe_ms.toFixed(0)} ms</b>`);
+  if(spoken) parts.push(`of which synthesis <b>${t.speak_ms.toFixed(0)} ms</b>`);
   parts.push(`end to end <b>${(t.total_ms ?? ms).toFixed(0)} ms</b>`);
   $("#voiceSplit").innerHTML = parts.map(p => `<span>${p}</span>`).join("");
 }
