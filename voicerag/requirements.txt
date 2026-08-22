@@ -1,0 +1,17 @@
+# Hugging Face Space, Gradio SDK. gradio, fastapi and uvicorn come from the
+# base image; everything else the serving path needs is here.
+#
+# Every heavy import in this repo is function-local, so the server never touches
+# polars, scipy, statsmodels, seaborn or FlagEmbedding. Those are build- and
+# eval-time deps and are deliberately absent -- see env/requirements.txt.
+
+# The +cpu local version exists only on the PyTorch index, so pip cannot
+# silently resolve the default wheel and drag in ~2.5 GB of CUDA that a CPU
+# Space has no GPU to use.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.5.1+cpu
+
+transformers==4.47.1
+sentencepiece==0.2.0
+numpy==1.26.4
+huggingface_hub==0.27.0

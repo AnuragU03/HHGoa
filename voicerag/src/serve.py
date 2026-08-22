@@ -661,7 +661,7 @@ mic.addEventListener("touchend", e=>{e.preventDefault();stop();});
 </script></html>"""
 
 
-def main() -> int:
+def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", type=Path, default=None)
     ap.add_argument("--langs", default=None)
@@ -684,8 +684,16 @@ def main() -> int:
                     help="langs to warm, or 'all'. MMS voices are lazy AND "
                          "downloaded on first use; a cold request once cost "
                          "23,511 ms inside speak alone.")
-    args = ap.parse_args()
+    return ap
 
+
+def bootstrap(args):
+    """Everything main() does except bind a port.
+
+    Hugging Face's Docker SDK is a paid feature, so the Space runs the Gradio
+    base image and owns its own uvicorn. app.py calls this and mounts the
+    result; nothing below the HTTP layer knows the difference.
+    """
     root = args.root.expanduser().resolve() if args.root else default_root()
     man = root / "index" / "manifest.json"
     if not man.exists():
@@ -749,9 +757,19 @@ def main() -> int:
     STATE["harness"] = Harness(STATE["index"], STATE["reader"], STATE["voice"],
                                asr=asr, guards=STATE["guards"], budget_ms=200.0)
 
+    return build_app(args.cors)
+
+
+def main() -> int:
+    # Imported after parsing so --help works without the serving deps
+    # installed, which is how this file gets checked on a laptop.
+    args = parser().parse_args()
     import uvicorn
-    print(f"\n==> http://{args.host}:{args.port}  ({len(STATE['index'].langs)} languages)")
-    uvicorn.run(build_app(args.cors), host=args.host, port=args.port, log_level="warning")
+
+    app = bootstrap(args)
+    print(f"\n==> http://{args.host}:{args.port}  "
+          f"({len(STATE['index'].langs)} languages)")
+    uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
     return 0
 
 

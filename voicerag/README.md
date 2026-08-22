@@ -3,8 +3,8 @@ title: Voice RAG · MSMARCO-XI
 emoji: 🎙️
 colorFrom: blue
 colorTo: gray
-sdk: docker
-app_port: 7860
+sdk: gradio
+app_file: app.py
 pinned: false
 short_description: Voice-enabled RAG over MSMARCO-XI in 14 Indic languages
 ---

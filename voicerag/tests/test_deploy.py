@@ -210,6 +210,67 @@ def test_describe_quotes_the_translated_verbatim_rate():
     assert "only 11.1% appear verbatim" not in cost
 
 
+# ----------------------------------------------------------- space card
+
+
+def test_space_card_matches_the_entrypoint_that_exists():
+    # Docker SDK is PRO-only, so this Space runs the Gradio base image and
+    # executes app_file. A card naming a file that is not there fails at build
+    # time with a message about Gradio, not about the missing file.
+    card = (REPO / "README.md").read_text(encoding="utf-8")
+    assert card.startswith("---"), "HF reads the card from the first bytes"
+    front = card.split("---", 2)[1]
+    assert "sdk: gradio" in front, front
+    assert "app_file: app.py" in front, front
+    assert "app_port" not in front, "app_port is Docker-only and is ignored here"
+    assert (REPO / "app.py").exists()
+
+    # The Gradio SDK installs the ROOT requirements.txt, not env/.
+    reqs = (REPO / "requirements.txt").read_text(encoding="utf-8")
+    pinned = [ln.strip() for ln in reqs.splitlines()
+              if ln.strip() and not ln.lstrip().startswith("#")]
+    assert "torch==2.5.1+cpu" in pinned, "an unpinned torch pulls ~2.5 GB of CUDA"
+    assert any("download.pytorch.org/whl/cpu" in ln for ln in pinned)
+    assert not any(ln.startswith("gradio") for ln in pinned),         "gradio comes from the base image; pinning it fights sdk_version"
+
+
+def test_both_entrypoints_agree_on_serve_flags():
+    # app.py slices build_cmd()[2:] to drop the interpreter and the script path,
+    # then feeds the rest to serve.py's own parser. If those two ever disagree
+    # the Space starts with the wrong configuration rather than failing.
+    import src.serve as serve
+
+    env = {"PORT": "7860", "VOICERAG_CORS": "https://x.vercel.app",
+           "VOICERAG_PREWARM": "hi,bn,kn,mr", "VOICERAG_LANGS": "hi,bn"}
+    cmd = build_cmd(env)
+    assert cmd[1] == "src/serve.py", cmd
+
+    args = serve.parser().parse_args(cmd[2:])
+    assert args.port == 7860
+    assert args.host == "0.0.0.0"
+    assert args.cors == "https://x.vercel.app"
+    assert args.prewarm_tts == "hi,bn,kn,mr"
+    assert args.langs == "hi,bn"
+
+    # And the defaults path, which is what a bare Space actually runs.
+    bare = serve.parser().parse_args(build_cmd({})[2:])
+    assert bare.port == 7860 and bare.cors == "" and bare.prewarm_tts == ""
+
+    app_src = (REPO / "app.py").read_text(encoding="utf-8")
+    assert "build_cmd({**os.environ, \"PORT\": str(PORT)})[2:]" in app_src
+
+
+def test_serve_can_build_the_app_without_binding_a_port():
+    # The whole Gradio adaptation rests on this split: bootstrap() does
+    # everything main() does except bind, so a host that owns the port reuses it.
+    import src.serve as serve
+
+    assert callable(serve.bootstrap) and callable(serve.parser)
+    assert callable(serve.main) and callable(serve.build_app)
+    src_txt = (REPO / "src" / "serve.py").read_text(encoding="utf-8")
+    assert "uvicorn.run" not in src_txt.split("def main()")[0],         "bootstrap must not bind a port"
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:

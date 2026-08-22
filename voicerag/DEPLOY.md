@@ -45,25 +45,40 @@ git check-ignore -v voicerag/.env
 
 ---
 
-## 1 · Create the Space — 2 min setup, ~15 min build
+## 1 · Create the Space — 2 min setup, ~6 min build
 
-[huggingface.co/new-space](https://huggingface.co/new-space) → owner **menoone** → name `voicerag`
-→ SDK **Docker** → template **Blank** → hardware **CPU basic (free)** → Create.
+**The Docker SDK is a PRO feature.** This Space therefore runs the **Gradio**
+base image and executes `app.py`, which calls `src/serve.py:bootstrap()` — the
+same FastAPI app `main()` would have handed to uvicorn. Gradio is built on
+FastAPI, so the application mounts in untouched and nothing below the HTTP layer
+knows the difference. A small Gradio console is mounted at `/gradio` as a
+fallback; the real page is still at `/`.
 
-Then, from the repo root — note `subtree`, not a plain push:
+[huggingface.co/new-space](https://huggingface.co/new-space):
+
+| field | value |
+|---|---|
+| Owner | **menoone** |
+| Space name | `voicerag` |
+| SDK | **Gradio** → template **Blank** |
+| Hardware | **CPU basic** — free, 2 vCPU / 16 GB |
+
+Not ZeroGPU. It is free, but it is Gradio-only, capped at 5 GPU-minutes a day on
+a free account, and it *attaches* a GPU per call — seconds of acquisition
+overhead. For a demo whose whole claim is a 200 ms budget that reads worse, not
+better.
+
+Then, from the repo root — `subtree`, because HF needs the app at **its** root
+and ours is one directory down:
 
 ```bash
 git remote add space https://huggingface.co/spaces/menoone/voicerag
-git subtree push --prefix voicerag space main
+git branch -D space-main 2>$null; git subtree split --prefix voicerag -b space-main
+git push space space-main:main --force
 ```
 
 Password is a Hugging Face **write** token, not your account password:
 [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens).
-
-The build bakes bge-m3 (2.3 GB) and four MMS voices into the image on purpose.
-A free Space sleeps after inactivity, and the judge who wakes it should not be
-the one paying to download 2.3 GB. That is why the build takes ~15 minutes and
-the cold start does not.
 
 Then **Settings → Variables and secrets**:
 
@@ -74,11 +89,19 @@ Then **Settings → Variables and secrets**:
 | `VOICERAG_CORS` | variable | `https://<your-app>.vercel.app` (after step 3) |
 | `ELEVENLABS_API_KEY` | **secret** | your key — requirement 1 |
 
-Until step 2 publishes the index, `boot.py` exits with
-`VOICERAG_INDEX_REPO is not set` or a missing-manifest error. That is expected,
-and it is the log line that tells you the container is otherwise healthy.
+Until step 2 publishes the index, `app.py` exits with `VOICERAG_INDEX_REPO is
+not set` or a missing-manifest error. That is expected, and it is the log line
+confirming the container is otherwise healthy.
 
-**Later pushes** are the same subtree command. It republishes only what changed.
+**Cold starts are slower than they would be on Docker.** The `Dockerfile` baked
+bge-m3 and the four MMS voices into the image; the Gradio SDK gives no build
+step to do that in, so they download on first boot — roughly two minutes for a
+woken Space. The Dockerfile is kept in the repo for Cloud Run or a PRO account,
+where it is the better option. `.github/workflows/keepwarm.yml` exists to make
+sure a judge is rarely the one paying that cost.
+
+**Later pushes** repeat the same three commands. `git subtree split` must run
+from the repo root; it refuses from a subdirectory.
 
 ---
 
