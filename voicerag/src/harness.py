@@ -178,11 +178,20 @@ class Harness:
         req: AskRequest = ctx["req"]
         st = req.strategy or self.index.default_for(req.lang)
         ctx["strategy"] = st
-        ctx["passages"] = self.index.search(ctx["query"], req.lang, req.k, st)
+        # Gate 3's `spread` thresholds the shape of the neighbourhood over
+        # gate_depth points. A shape read from 5 is not the shape the threshold
+        # was calibrated on, so retrieve the depth the gate needs and hand the
+        # reader the top k. The extra cost is an argpartition bound, not a
+        # second search -- the matmul scores every chunk either way.
+        depth = max(req.k, self.guards.cfg.gate_depth)
+        deep = self.index.search(ctx["query"], req.lang, depth, st)
+        ctx["gate_passages"] = deep
+        ctx["passages"] = deep[:req.k]
         return ctx["passages"]
 
     def _guard_topical(self, ctx: dict):
-        v = self.guards.check_topical(ctx.get("passages") or [])
+        v = self.guards.check_topical(
+            ctx.get("gate_passages") or ctx.get("passages") or [])
         ctx["verdict"] = v
         return v
 

@@ -42,6 +42,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from enum import Enum
+from pathlib import Path
 
 from src.textnorm import normalise
 
@@ -92,11 +93,71 @@ class GuardrailConfig:
     min_chars: int = 2
     max_chars: int = 512
     min_letters: int = 1
-    # PLACEHOLDER until calibrate_topic_threshold() is run on the served index.
-    tau_topic: float = 0.35
-    tau_topic_calibrated: bool = False
+
+    # GATE 3. The two thresholds live in SEPARATE fields on purpose.
+    #
+    # A single `tau_topic` holding "whatever the current signal needs" is how
+    # this gate once shipped `spread` paired with 0.35 -- a top-1-scale value
+    # roughly ten times any spread ever observed -- and abstained on every one
+    # of 300 benchmark queries while reporting a very fast pipeline that never
+    # ran the reader. Two fields and a derived property make that pairing
+    # unrepresentable rather than merely discouraged.
+    topic_signal: str = "top1"        # "top1" | "spread"
+    tau_top1: float = 0.35            # top-1 cosine, ~0.3-0.6. PLACEHOLDER.
+    tau_spread: float = 0.04          # rank1 - rank20, ~0.01-0.10. PLACEHOLDER.
+    gate_depth: int = 20              # spread is calibrated at this depth
+    topic_calibrated: bool = False
+    topic_provenance: str = ""
+
     require_grounding: bool = True
     self_harm_resources: bool = True
+
+    @property
+    def tau_topic(self) -> float:
+        """The active threshold. Reading it cannot return the other signal's
+        scale, because there is nowhere for the wrong number to come from."""
+        return self.tau_spread if self.topic_signal == "spread" else self.tau_top1
+
+    @classmethod
+    def load(cls, path, **overrides) -> "GuardrailConfig":
+        """Single source for gate 3. The signal and its threshold are read from
+        the same file in the same call, so they cannot drift apart."""
+        import json as _json
+
+        cfg = cls(**overrides)
+        path = Path(path)
+        if not path.exists():
+            return cfg
+        d = _json.loads(path.read_text())
+        sig = d.get("topic_signal", "top1")
+        if sig not in ("top1", "spread"):
+            raise ValueError(f"{path}: unknown topic_signal {sig!r}")
+        tau = float(d["tau_topic"])
+
+        # A calibrator that wrote the wrong scale is caught here rather than at
+        # 03:00 by a benchmark that answered nothing. Observed spreads are
+        # ~0.01-0.10; a top-1 cosine is ~0.3-0.6. They do not overlap.
+        if sig == "spread" and tau > 0.25:
+            raise ValueError(
+                f"{path}: topic_signal=spread with tau_topic={tau}, which is a "
+                f"top-1-scale value. Re-run the calibrator.")
+        if sig == "top1" and tau < 0.15:
+            raise ValueError(
+                f"{path}: topic_signal=top1 with tau_topic={tau}, which is a "
+                f"spread-scale value. Re-run the calibrator.")
+
+        cfg.topic_signal = sig
+        if sig == "spread":
+            cfg.tau_spread = tau
+        else:
+            cfg.tau_top1 = tau
+        cfg.gate_depth = int(d.get("gate_depth", cfg.gate_depth))
+        cfg.topic_calibrated = True
+        cfg.topic_provenance = (
+            f"n={d.get('n', '?')} positives, {d.get('n_neg', '?')} unanswerable "
+            f"probes, {d.get('max_false_refusal', '?')} false-refusal budget, "
+            f"stopped {d.get('stopped_pct', '?')}% of probes")
+        return cfg
 
 
 class Guardrails:
@@ -135,17 +196,49 @@ class Guardrails:
         return ALLOW
 
     # -- gate 3: after retrieval, before the reader ---------------------
+    def topic_value(self, passages) -> tuple[float, dict]:
+        """The gate-3 statistic, and the numbers behind it.
+
+        `spread` = rank-1 score minus rank-`gate_depth` score. It reads the
+        SHAPE of the retrieved neighbourhood rather than its height, because
+        absolute cosine from a dense bi-encoder tracks hubness more than
+        relevance: unanswerable probes had a median top-1 of 0.5592, ABOVE the
+        in-corpus 10th percentile of 0.5516, so no height threshold separates
+        them. Measured on the same queries, spread stopped 42.2% of probes at a
+        2% false-refusal budget against top-1's 4.4%.
+        """
+        scores = sorted((float(p.score) for p in passages), reverse=True)
+        top = scores[0]
+        if self.cfg.topic_signal != "spread":
+            return top, {"top_score": round(top, 4)}
+
+        depth = min(self.cfg.gate_depth, len(scores))
+        floor = scores[depth - 1]
+        detail = {"top_score": round(top, 4), "rank_n_score": round(floor, 4),
+                  "depth": depth}
+        if depth < self.cfg.gate_depth:
+            # Fewer points than the threshold was calibrated on understates the
+            # spread and biases the gate toward refusing. Say so rather than
+            # silently comparing against a shape that was never measured.
+            detail["short_depth"] = (
+                f"only {depth} passages available, calibrated at "
+                f"{self.cfg.gate_depth}")
+        return top - floor, detail
+
     def check_topical(self, passages) -> Verdict:
         if not passages:
             return Verdict(Action.ABSTAIN, "off_topic",
                            "nothing was retrieved for this language")
-        top = max(float(p.score) for p in passages)
-        if top < self.cfg.tau_topic:
+        value, detail = self.topic_value(passages)
+        detail.update({"signal": self.cfg.topic_signal,
+                       "value": round(value, 4),
+                       "tau_topic": self.cfg.tau_topic,
+                       "calibrated": self.cfg.topic_calibrated})
+        if value < self.cfg.tau_topic:
             return Verdict(
                 Action.ABSTAIN, "off_topic",
-                "no passage in the corpus is close enough to this question",
-                {"top_score": round(top, 4), "tau_topic": self.cfg.tau_topic,
-                 "calibrated": self.cfg.tau_topic_calibrated})
+                "the corpus has nothing coherent to say about this question",
+                detail)
         return ALLOW
 
     # -- gate 4: after the reader ---------------------------------------
@@ -181,11 +274,31 @@ class Guardrails:
                            "evaluate would emit confident refusals we cannot "
                            "justify. Narrow and honest beats broad and unverified."},
                 {"n": 3, "name": "off_topic",
-                 "checks": [f"top retrieval score below tau_topic={self.cfg.tau_topic}"],
-                 "calibrated": self.cfg.tau_topic_calibrated,
-                 "note": ("CALIBRATED on real corpus queries"
-                          if self.cfg.tau_topic_calibrated else
-                          "PLACEHOLDER — run calibrate_topic_threshold()")},
+                 "signal": self.cfg.topic_signal,
+                 "checks": [
+                     f"{self.cfg.topic_signal} below tau={self.cfg.tau_topic}"
+                     + (f" over the top {self.cfg.gate_depth}"
+                        if self.cfg.topic_signal == "spread" else "")],
+                 "calibrated": self.cfg.topic_calibrated,
+                 "measured": (
+                     "spread (rank1 - rank20) stopped 42.2% of unanswerable "
+                     "probes at a 2% false-refusal budget; top-1 cosine stopped "
+                     "4.4% on the same queries. Absolute cosine tracks hubness "
+                     "more than relevance -- probe median top-1 0.5592 sits ABOVE "
+                     "the in-corpus 10th percentile of 0.5516, so no height "
+                     "threshold separates them. Five other signals were compared "
+                     "and are reported in the writeup, including the two that "
+                     "lost and why."),
+                 "provenance": self.cfg.topic_provenance or (
+                     "PLACEHOLDER — not calibrated on the served index"),
+                 "limits": (
+                     "spread asks whether the corpus has anything COHERENT to "
+                     "say. It cannot ask whether that is about the RIGHT entity: "
+                     "a query about the capital of India was answered with "
+                     "coordinates of Islamabad, top score 0.577, gate 3 allowing "
+                     "and gate 4 confirming a verbatim span. Nothing "
+                     "malfunctioned -- every passage really was coherently about "
+                     "a capital city. Grounded is not the same as relevant.")},
                 {"n": 4, "name": "grounding",
                  "checks": ["answer is a verbatim span of a retrieved passage"],
                  "method": "exact substring verification, not a similarity score"},
@@ -196,9 +309,16 @@ class Guardrails:
                        "text and has no decoder, so it cannot emit a token that is "
                        "not in the retrieved context. Gate 4 asserts this rather "
                        "than estimating it.",
-                "cost": "extraction is capped at F1 0.715 on this corpus: answers "
-                        "average 19.2 words and only 11.1% appear verbatim. We "
-                        "traded the ceiling for the guarantee.",
+                "cost": "extraction is capped at F1 0.715 on this corpus. Answers "
+                        "average 19.19 words, and translation destroys their "
+                        "literal presence: 45.9% appear verbatim in the English "
+                        "source but only 8.2% in the translated corpus we serve, "
+                        "where 51.3% are absent outright. We traded the ceiling "
+                        "for the guarantee.",
+                "correction": "an earlier build quoted '11.1% verbatim' here. "
+                              "11.1% is the ENGLISH absent rate; the translated "
+                              "verbatim rate is 8.2%. See "
+                              "results/extractability_translated.json.",
             },
         }
 
@@ -211,6 +331,8 @@ def calibrate_topic_threshold(scores: list[float], max_false_refusal: float = 0.
     genuine questions get through.
     """
     if not scores:
-        return GuardrailConfig.tau_topic
+        # tau_topic is a property now, so the CLASS attribute is the descriptor,
+        # not a number. The top-1 field is what this rule has always returned.
+        return GuardrailConfig.tau_top1
     s = sorted(scores)
     return round(float(s[min(len(s) - 1, int(max_false_refusal * len(s)))]), 4)

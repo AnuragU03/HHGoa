@@ -16,7 +16,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from deploy.bake import MMS_LANG as BAKE_LANG          # noqa: E402
 from deploy.boot import build_cmd                      # noqa: E402
 from scripts.build_and_publish import val_shards       # noqa: E402
-from src.guardrails import calibrate_topic_threshold   # noqa: E402
+from src.guardrails import (GuardrailConfig, Guardrails,  # noqa: E402
+                            calibrate_topic_threshold)
+from src.router import Passage                          # noqa: E402
 from src.voice import MMS_LANG as VOICE_LANG           # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
@@ -108,6 +110,104 @@ def test_serve_derives_languages_from_the_manifest():
     langs = sorted({v["lang"] for v in manifest.get("indices", {}).values()})
     assert langs == ["bn", "hi"], langs
     assert json.loads(json.dumps(manifest))["default_strategy"] == "FW"
+
+
+# --------------------------------------------------------------- gate 3
+
+
+def _passages(scores):
+    return [Passage(f"c{i}", f"text {i}", s, "kn") for i, s in enumerate(scores)]
+
+
+def _write_cal(tmp, **kw):
+    d = {"topic_signal": "spread", "tau_topic": 0.04, "gate_depth": 20, "n": 400}
+    d.update(kw)
+    tmp.write_text(json.dumps(d))
+    return tmp
+
+
+def test_tau_topic_cannot_return_the_other_signals_scale():
+    # Bug 11: `spread` shipped paired with 0.35 -- a top-1-scale value about ten
+    # times any spread observed -- and the gate abstained on all 300 benchmark
+    # queries while reporting a fast pipeline that never ran the reader.
+    top1 = GuardrailConfig()
+    assert top1.topic_signal == "top1" and top1.tau_topic == top1.tau_top1
+
+    spread = GuardrailConfig(topic_signal="spread")
+    assert spread.tau_topic == spread.tau_spread
+    assert spread.tau_topic < 0.25, "a spread tau on a top-1 scale is bug 11"
+
+
+def test_load_refuses_a_threshold_written_on_the_wrong_scale():
+    import tempfile
+    d = Path(tempfile.mkdtemp())
+
+    ok = _write_cal(d / "ok.json", topic_signal="spread", tau_topic=0.0393)
+    cfg = GuardrailConfig.load(ok)
+    assert cfg.topic_signal == "spread" and cfg.tau_topic == 0.0393
+    assert cfg.topic_calibrated and cfg.gate_depth == 20
+
+    for bad, why in [
+        (_write_cal(d / "b1.json", topic_signal="spread", tau_topic=0.35),
+         "spread with a top-1 tau"),
+        (_write_cal(d / "b2.json", topic_signal="top1", tau_topic=0.04),
+         "top1 with a spread tau"),
+        (_write_cal(d / "b3.json", topic_signal="nonsense", tau_topic=0.3),
+         "unknown signal"),
+    ]:
+        try:
+            GuardrailConfig.load(bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"load() accepted {why}")
+
+    # A missing file is a placeholder, not a crash.
+    assert GuardrailConfig.load(d / "nope.json").topic_calibrated is False
+
+
+def test_spread_reads_shape_not_height():
+    cfg = GuardrailConfig(topic_signal="spread", tau_spread=0.05, gate_depth=20)
+    g = Guardrails(cfg)
+
+    # A peaked neighbourhood: high rank-1, long flat tail. Answerable.
+    peaked = _passages([0.72] + [0.40] * 19)
+    v, detail = g.topic_value(peaked)
+    assert abs(v - 0.32) < 1e-6, v
+    assert g.check_topical(peaked).action.name == "ALLOW"
+
+    # A hub: rank-1 just as high, but everything else is nearly as close. This
+    # is the case top-1 cannot see -- both have top_score 0.72.
+    hub = _passages([0.72] + [0.70] * 19)
+    v2, _ = g.topic_value(hub)
+    assert abs(v2 - 0.02) < 1e-6, v2
+    assert g.check_topical(hub).action.name == "ABSTAIN"
+
+    top1 = Guardrails(GuardrailConfig(topic_signal="top1", tau_top1=0.35))
+    assert top1.check_topical(hub).action.name == "ALLOW",         "top-1 allows the hub; that is exactly why spread was measured"
+
+
+def test_short_depth_is_reported_not_hidden():
+    g = Guardrails(GuardrailConfig(topic_signal="spread", gate_depth=20))
+    _, detail = g.topic_value(_passages([0.7, 0.6, 0.5]))
+    assert detail["depth"] == 3
+    assert "short_depth" in detail, "a shape from 3 points must say so"
+
+
+def test_gate_3_retrieves_the_depth_it_was_calibrated_on():
+    # "A shape read from 5 points is not the shape the threshold was calibrated
+    # on." The harness must retrieve gate_depth and slice k for the reader.
+    h = (REPO / "src" / "harness.py").read_text(encoding="utf-8")
+    assert "max(req.k, self.guards.cfg.gate_depth)" in h
+    assert 'ctx["gate_passages"]' in h
+    assert 'ctx["passages"] = deep[:req.k]' in h
+
+
+def test_describe_quotes_the_translated_verbatim_rate():
+    # Bug 13: 11.1% is the ENGLISH *absent* rate. The served corpus is 8.2%.
+    d = Guardrails(GuardrailConfig()).describe()
+    cost = d["hallucination"]["cost"]
+    assert "8.2%" in cost, cost
+    assert "only 11.1% appear verbatim" not in cost
 
 
 if __name__ == "__main__":

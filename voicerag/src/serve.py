@@ -733,15 +733,18 @@ def main() -> int:
             except Exception as e:
                 print(f"    !! {lg} has no MMS voice or failed: {str(e)[:80]}")
 
-    cfg = GuardrailConfig()
+    # GuardrailConfig.load is the single source for gate 3: it reads the signal
+    # and its threshold from the same file in the same call, and refuses a
+    # threshold written on the other signal's scale.
     tp = root / "results" / "guardrail_calibration.json"
-    if tp.exists():
-        d = json.loads(tp.read_text())
-        cfg.tau_topic, cfg.tau_topic_calibrated = d["tau_topic"], True
-        print(f"==> guardrails: tau_topic={cfg.tau_topic} (calibrated on {d['n']} queries)")
+    cfg = GuardrailConfig.load(tp)
+    depth = f" over top {cfg.gate_depth}" if cfg.topic_signal == "spread" else ""
+    if cfg.topic_calibrated:
+        print(f"==> guardrails: gate 3 = {cfg.topic_signal} < {cfg.tau_topic}{depth}")
+        print(f"    {cfg.topic_provenance}")
     else:
-        print(f"==> guardrails: tau_topic={cfg.tau_topic} (PLACEHOLDER — "
-              f"run scripts/calibrate_guardrails.py)")
+        print(f"==> guardrails: gate 3 = {cfg.topic_signal} < {cfg.tau_topic}{depth}")
+        print(f"    !! PLACEHOLDER — no {tp.name}; rebuild the index to calibrate")
     STATE["guards"] = Guardrails(cfg)
     STATE["harness"] = Harness(STATE["index"], STATE["reader"], STATE["voice"],
                                asr=asr, guards=STATE["guards"], budget_ms=200.0)

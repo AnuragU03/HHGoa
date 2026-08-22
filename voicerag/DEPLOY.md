@@ -105,6 +105,19 @@ calibrates `tau_topic` on real corpus queries, and pushes `index/` and
 **Proves it worked:** the last line prints the chunk count and MB, and
 `huggingface.co/datasets/<you>/voicerag-index` lists `index/manifest.json`.
 
+**Gate 3 calibrates itself during this run.** Because only `--max-docs` rows are
+indexed, queries from rows *beyond* that are real MS MARCO queries the corpus
+genuinely cannot answer — a better negative set than synthetic probes. The build
+compares `top1` against `spread` (rank1 − rank20) at a 2% false-refusal budget
+and writes the winner, its threshold and its depth to
+`results/guardrail_calibration.json`. `GuardrailConfig.load()` reads signal and
+threshold from that one file and **refuses a threshold written on the other
+signal's scale** — the pairing that once abstained on all 300 benchmark queries.
+
+Thresholds do not transfer between indices: `spread` reads neighbourhood shape,
+and shape depends on how densely the index is packed. Re-run this after any
+rebuild; the pod's τ = 0.0393 was calibrated on 1M chunks and means nothing here.
+
 Three strategies rather than one because `/api/compare` runs the chunking study
 live on whatever a judge types — that is requirement 2 demonstrated instead of
 asserted. Raise `--max-docs` if the build finishes fast; every extra document is

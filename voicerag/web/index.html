@@ -335,7 +335,7 @@ const STAGES = [
   ["transcribe",     "Transcribe",       "ElevenLabs speech-to-text"],
   ["guard_input",    "Guard · input",    "safety, injection, non-question"],
   ["retrieve",       "Retrieve",         "bge-m3 dense search over chunks"],
-  ["guard_topical",  "Guard · topical",  "is the corpus able to answer this"],
+  ["guard_topical",  "Guard · topical",  "shape of the retrieved neighbourhood"],
   ["read",           "Read",             "extractive span, no generation"],
   ["guard_grounded", "Guard · grounded", "answer must be verbatim in a chunk"],
   ["speak",          "Speak",            "MMS text-to-speech"],

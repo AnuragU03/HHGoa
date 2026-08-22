@@ -103,16 +103,38 @@ def download(root: Path, langs: list[str], workers: int) -> None:
 
 # ------------------------------------------------------------------ calibrate
 
-def calibrate(root: Path, langs: list[str], n: int) -> dict | None:
-    """Pick tau_topic from the top-1 score distribution of REAL corpus queries.
+def _signals(idx, query: str, lang: str, depth: int) -> tuple[float, float] | None:
+    """(top1, spread) for one query, both read from the same retrieval."""
+    hits = idx.search(query, lang, k=depth)
+    if not hits:
+        return None
+    scores = sorted((float(h.score) for h in hits), reverse=True)
+    return scores[0], scores[0] - scores[min(depth, len(scores)) - 1]
 
-    Without this the server runs on GuardrailConfig's placeholder 0.35 and says
-    so on /guardrails. A guardrail with an uncalibrated threshold is a number
-    with no evidence behind it, which is the thing requirement 6 is asking you
-    not to ship.
-    """
+
+def _queries(shard, qcol, lo: int, hi: int) -> list[str]:
+    """Query strings from rows [lo, hi) of a shard."""
     import polars as pl
 
+    col = pl.read_parquet(shard, columns=[qcol], n_rows=hi)[qcol]
+    return [q for q in col.to_list()[lo:hi]
+            if isinstance(q, str) and q.strip()]
+
+
+def calibrate(root: Path, langs: list[str], n: int, max_docs: int,
+              depth: int = 20, max_false_refusal: float = 0.02) -> dict | None:
+    """Choose gate 3's signal and threshold on the index actually being served.
+
+    POSITIVES are queries from the rows that WERE indexed; the corpus can answer
+    them, so any refusal is a false refusal. NEGATIVES are queries from rows
+    beyond --max-docs: real MS MARCO queries, same distribution, whose gold
+    passages are simply not in this index. That is a far better negative set
+    than synthetic probes, and it exists only because we index a slice.
+
+    Thresholds are NOT transferable between indices. `spread` reads the shape of
+    the retrieved neighbourhood, and that shape depends on how densely the index
+    is packed -- a tau calibrated on 1M chunks means nothing on 60k.
+    """
     from src.guardrails import calibrate_topic_threshold
     from src.schema_utils import load_report
     from src.serve import Index
@@ -123,42 +145,80 @@ def calibrate(root: Path, langs: list[str], n: int) -> dict | None:
         return None
 
     rep = load_report(root)
-    qcol, lang_col = rep["field_mapping"]["query"], rep["field_mapping"].get("lang")
-    per_lang = max(1, n // max(1, len(idx.langs)))
+    qcol = rep["field_mapping"]["query"]
+    per_lang = max(20, n // (2 * max(1, len(idx.langs))))
 
-    scores: list[float] = []
+    pos: dict[str, list[float]] = {"top1": [], "spread": []}
+    neg: dict[str, list[float]] = {"top1": [], "spread": []}
+
     for lang in sorted(idx.langs):
         shard = next((f for f in rep["files"]
                       if "val" in Path(f).name
                       and norm_lang(Path(f).name[:3]) == lang), None)
         if not shard:
             continue
-        cols = [c for c in (qcol, lang_col) if c]
-        queries = (pl.read_parquet(shard, columns=cols, n_rows=per_lang)[qcol]
-                   .drop_nulls().to_list())
-        hits = 0
-        for q in queries:
-            if not isinstance(q, str) or not q.strip():
-                continue
-            res = idx.search(q, lang, k=1)   # list[Passage]
-            if res:
-                scores.append(float(res[0].score))
-                hits += 1
-        print(f"    {lang}: {hits} queries scored")
+        answerable = _queries(shard, qcol, 0, min(per_lang, max_docs))
+        unanswerable = _queries(shard, qcol, max_docs, max_docs + per_lang)
 
-    if not scores:
-        print("!! no scores collected — skipping calibration")
+        for bucket, qs in (("pos", answerable), ("neg", unanswerable)):
+            target = pos if bucket == "pos" else neg
+            for q in qs:
+                got = _signals(idx, q, lang, depth)
+                if got:
+                    target["top1"].append(got[0])
+                    target["spread"].append(got[1])
+        print(f"    {lang}: {len(answerable)} answerable, "
+              f"{len(unanswerable)} unanswerable")
+
+    if not pos["top1"] or not neg["top1"]:
+        print(f"!! positives={len(pos['top1'])} negatives={len(neg['top1'])} — "
+              f"cannot calibrate; is --max-docs larger than the shard?")
         return None
 
-    tau = calibrate_topic_threshold(scores, max_false_refusal=0.02)
-    out = {"tau_topic": tau, "n": len(scores), "max_false_refusal": 0.02,
+    # Compare both signals under the SAME false-refusal budget. AUC would reward
+    # a signal that separates well on average; what this gate is bought for is
+    # probes stopped at an affordable refusal rate, so decide on that.
+    report = {}
+    for sig in ("top1", "spread"):
+        tau = calibrate_topic_threshold(pos[sig], max_false_refusal)
+        stopped = sum(1 for v in neg[sig] if v < tau) / len(neg[sig])
+        refused = sum(1 for v in pos[sig] if v < tau) / len(pos[sig])
+        # Bug 20: if more than the budget's worth of positives sit at exactly the
+        # floor, the quantile lands ON that floor and the gate never fires. That
+        # is an infeasible budget, not a good threshold.
+        feasible = tau > 0.0 and stopped > 0.0
+        report[sig] = {"tau": round(tau, 4),
+                       "stopped_pct": round(100 * stopped, 1),
+                       "false_refusal_pct": round(100 * refused, 1),
+                       "feasible": feasible}
+        print(f"    {sig:7s} tau={tau:.4f}  stops {100*stopped:5.1f}% of probes  "
+              f"(refuses {100*refused:4.1f}% of real){'' if feasible else '  INFEASIBLE'}")
+
+    usable = [k for k, v in report.items() if v["feasible"]]
+    if not usable:
+        print("!! neither signal is feasible at this budget — leaving the "
+              "placeholder in place, and /guardrails will say so")
+        return None
+    best = max(usable, key=lambda k: report[k]["stopped_pct"])
+
+    out = {"topic_signal": best,
+           "tau_topic": report[best]["tau"],
+           "gate_depth": depth,
+           "n": len(pos[best]),
+           "n_neg": len(neg[best]),
+           "max_false_refusal": max_false_refusal,
+           "stopped_pct": report[best]["stopped_pct"],
            "langs": sorted(idx.langs),
-           "note": "2% quantile of top-1 scores over answerable corpus queries; "
-                   "98% of genuine questions pass gate 3"}
-    p = root / "results" / "guardrail_calibration.json"
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(out, indent=2))
-    print(f"==> tau_topic={tau} from {len(scores)} queries -> {p}")
+           "compared": report,
+           "note": ("positives are queries from indexed rows; negatives are real "
+                    f"queries from rows beyond --max-docs={max_docs}, whose gold "
+                    "passages are not in this index. Thresholds do not transfer "
+                    "between indices — re-run after any rebuild.")}
+    fp = root / "results" / "guardrail_calibration.json"
+    fp.parent.mkdir(parents=True, exist_ok=True)
+    fp.write_text(json.dumps(out, indent=2))
+    print(f"==> gate 3 = {best} < {out['tau_topic']} over top {depth} "
+          f"— stops {out['stopped_pct']}% of probes -> {fp}")
     return out
 
 
@@ -223,7 +283,7 @@ def main() -> int:
        "--max-docs", args.max_docs, "--batch", args.batch)
 
     print("\n==> calibrating gate 3 on real corpus queries")
-    calibrate(root, langs, args.calibrate_n)
+    calibrate(root, langs, args.calibrate_n, args.max_docs)
 
     man_path = root / "index" / "manifest.json"
     if not man_path.exists():
