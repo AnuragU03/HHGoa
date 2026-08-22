@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+env/env.sh
+logs/
+*.log
+preflight.log
+data/
+results/
+
+# Never. A key pushed once is public permanently.
+.env
+.env.*
+*.tar.gz

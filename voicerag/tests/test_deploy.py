@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Checks for the deploy path. No GPU, no index, no network.
+
+  python tests/test_deploy.py
+
+Everything here guards a failure that is silent in production: a shard filter
+that matches nothing, a language list that never loads, an empty CORS flag that
+blocks the browser, or a duplicated language map that drifted.
+"""
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from deploy.bake import MMS_LANG as BAKE_LANG          # noqa: E402
+from deploy.boot import build_cmd                      # noqa: E402
+from scripts.build_and_publish import val_shards       # noqa: E402
+from src.guardrails import calibrate_topic_threshold   # noqa: E402
+from src.voice import MMS_LANG as VOICE_LANG           # noqa: E402
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def test_val_shards_picks_the_right_languages():
+    files = [
+        "data/hin_Deva_validation-00000-of-00002.parquet",
+        "data/hin_Deva_validation-00001-of-00002.parquet",
+        "data/hin_Deva_train-00000-of-00040.parquet",   # train, not val
+        "data/ben_Beng_validation-00000-of-00002.parquet",
+        "data/tam_Taml_validation-00000-of-00002.parquet",  # not requested
+        "README.md",                                     # not parquet
+    ]
+    got = val_shards(files, {"hi", "bn"})
+    assert len(got) == 3, got
+    assert all("valid" in f for f in got), got
+    assert not any("tam" in f for f in got), got
+    assert not any(f.endswith(".md") for f in got), got
+
+    # The whole point of the function: an unknown language yields nothing, and
+    # the caller must treat that as fatal rather than build an empty index.
+    assert val_shards(files, {"zz"}) == []
+
+
+def test_bake_language_map_has_not_drifted():
+    # deploy/bake.py duplicates the map because it runs before src/ is copied
+    # into the image. If they disagree, the image bakes the wrong voice and the
+    # first spoken request downloads 145 MB while a judge watches.
+    assert BAKE_LANG == VOICE_LANG, {
+        k: (BAKE_LANG.get(k), VOICE_LANG.get(k))
+        for k in set(BAKE_LANG) | set(VOICE_LANG)
+        if BAKE_LANG.get(k) != VOICE_LANG.get(k)
+    }
+
+
+def test_build_cmd_omits_flags_for_unset_variables():
+    base = build_cmd({}, python="py")
+    assert "--cors" not in base, base
+    assert "--langs" not in base, base
+    assert base[-2:] == ["--port", "7860"], base
+
+    full = build_cmd({"PORT": "8010", "VOICERAG_CORS": "https://x.vercel.app",
+                      "VOICERAG_PREWARM": "hi,bn", "VOICERAG_LANGS": " hi "},
+                     python="py")
+    assert "8010" in full, full
+    assert full[full.index("--cors") + 1] == "https://x.vercel.app", full
+    assert full[full.index("--langs") + 1] == "hi", full   # stripped
+
+    # An empty-string variable is the Space UI's idea of "unset".
+    assert "--cors" not in build_cmd({"VOICERAG_CORS": "   "}, python="py")
+
+
+def test_tau_topic_lets_98_percent_of_real_queries_through():
+    scores = [i / 1000 for i in range(1000)]          # 0.000 .. 0.999
+    tau = calibrate_topic_threshold(scores, max_false_refusal=0.02)
+    refused = sum(1 for s in scores if s < tau)
+    assert refused / len(scores) <= 0.02, (tau, refused)
+    assert calibrate_topic_threshold([]) == 0.35      # documented placeholder
+
+
+def test_serve_derives_languages_from_the_manifest():
+    # index_build.py writes indices/model/strategies and never a "languages"
+    # key. serve.py used to read one, so every run without --langs raised
+    # KeyError. Assert the manifest shape and that serve.py no longer asks.
+    src = (REPO / "src" / "serve.py").read_text(encoding="utf-8")
+    assert '["languages"]' not in src, "serve.py is reading a key that is never written"
+    assert 'manifest.get("indices", {})' in src
+
+    manifest = {"model": "BAAI/bge-m3", "strategies": ["FW", "FCC"],
+                "default_strategy": "FW", "indices": {
+                    "hi__FW": {"lang": "hi", "strategy": "FW"},
+                    "hi__FCC": {"lang": "hi", "strategy": "FCC"},
+                    "bn__FW": {"lang": "bn", "strategy": "FW"}}}
+    langs = sorted({v["lang"] for v in manifest.get("indices", {}).values()})
+    assert langs == ["bn", "hi"], langs
+    assert json.loads(json.dumps(manifest))["default_strategy"] == "FW"
+
+
+if __name__ == "__main__":
+    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
+    for t in tests:
+        t()
+        print(f"ok  {t.__name__}")
+    print(f"\n{len(tests)} passed")

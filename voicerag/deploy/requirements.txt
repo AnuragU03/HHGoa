@@ -1,0 +1,9 @@
+# Serving only. Every heavy import in this repo is function-local, so the
+# server never touches polars, scipy, statsmodels, seaborn or FlagEmbedding --
+# those are build- and eval-time deps and are deliberately absent here.
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+transformers==4.47.1
+sentencepiece==0.2.0
+numpy==1.26.4
+huggingface_hub==0.27.0

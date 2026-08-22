@@ -1,0 +1,51 @@
+{
+  "host": "Menoone",
+  "targets": [
+    {
+      "name": "Sarvam (requirement 1)",
+      "host": "api.sarvam.ai",
+      "dns": "4.247.234.152",
+      "dns_ms": 114.1,
+      "tls_ms": 176.7,
+      "ok": true,
+      "stage": "HTTP",
+      "status": 405,
+      "note": "auth/method error \u2014 reachability confirmed",
+      "http_ms": 202.1
+    },
+    {
+      "name": "ElevenLabs (requirement 1)",
+      "host": "api.elevenlabs.io",
+      "dns": "34.8.184.191",
+      "dns_ms": 28.1,
+      "tls_ms": 233.4,
+      "ok": true,
+      "stage": "HTTP",
+      "status": 405,
+      "note": "auth/method error \u2014 reachability confirmed",
+      "http_ms": 817.8
+    },
+    {
+      "name": "HuggingFace (models/data)",
+      "host": "huggingface.co",
+      "dns": "108.159.15.21",
+      "dns_ms": 54.0,
+      "tls_ms": 115.3,
+      "ok": true,
+      "stage": "HTTP",
+      "status": 200,
+      "http_ms": 431.6
+    },
+    {
+      "name": "PyPI (packages)",
+      "host": "pypi.org",
+      "dns": "151.101.128.223",
+      "dns_ms": 28.8,
+      "tls_ms": 129.0,
+      "ok": true,
+      "stage": "HTTP",
+      "status": 200,
+      "http_ms": 158.6
+    }
+  ]
+}

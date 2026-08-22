@@ -1,0 +1,51 @@
+# Core data
+polars>=1.0
+pyarrow>=16.0
+numpy>=1.26
+pandas>=2.2
+
+# HuggingFace
+huggingface_hub[hf_transfer]>=0.24
+datasets>=2.20
+transformers>=4.44
+sentencepiece>=0.2
+tokenizers>=0.19
+
+# Retrieval / embeddings
+sentence-transformers>=3.0
+FlagEmbedding>=1.2          # bge-m3 multi-vector + sparse heads
+rank_bm25>=0.2
+
+# Training
+accelerate>=0.33
+peft>=0.12
+datasets>=2.20
+
+# Eval / stats  (ANOVA + variance decomposition + conformal)
+scipy>=1.13
+statsmodels>=0.14           # Type III ANOVA, eta-squared
+scikit-learn>=1.5           # confusion matrix, ROC/PR, calibration
+pingouin>=0.5               # effect sizes (Cohen's d, Cliff's delta)
+
+# Plots
+matplotlib>=3.9
+seaborn>=0.13
+
+# Serving / harness
+pydantic>=2.8
+fastapi>=0.112
+uvicorn[standard]>=0.30
+httpx>=0.27
+tenacity>=8.5               # retries with budget awareness
+opentelemetry-sdk>=1.26
+orjson>=3.10
+
+# Indic text handling
+indic-nlp-library>=0.92
+regex>=2024.7
+
+# Utilities
+tqdm>=4.66
+pyyaml>=6.0
+rich>=13.7
+typer>=0.12

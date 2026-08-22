@@ -1,0 +1,20 @@
+# A free Space pauses after inactivity, and a judge opening a cold link waits
+# through a model load. One request every six hours keeps it resident.
+name: keep the Space warm
+on:
+  schedule: [{cron: "0 */6 * * *"}]
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: GET /health
+        run: |
+          url="${{ vars.SPACE_URL }}"
+          if [ -z "$url" ]; then
+            echo "set the SPACE_URL repository variable to https://<you>-voicerag.hf.space"
+            exit 1
+          fi
+          code=$(curl -sS -o /tmp/h.json -w '%{http_code}' --max-time 300 "$url/health")
+          echo "HTTP $code"; cat /tmp/h.json
+          [ "$code" = "200" ]
