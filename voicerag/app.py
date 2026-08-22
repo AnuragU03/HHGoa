@@ -83,7 +83,12 @@ def build():
 
 app = build()
 
+# Set VOICERAG_NO_GRADIO=1 to skip the console. It is the only thing that
+# runs between a clean load and the failed bind, so this isolates it
+# without a code change -- and the API is the product either way.
 try:
+    if os.environ.get("VOICERAG_NO_GRADIO", "").strip():
+        raise RuntimeError("disabled by VOICERAG_NO_GRADIO")
     import gradio as gr
 
     langs = sorted(STATE["index"].langs) if STATE.get("index") else []
@@ -128,8 +133,68 @@ except Exception as exc:                       # noqa: BLE001
     print(f"!! gradio console not mounted: {type(exc).__name__}: {exc}")
 
 
+def _port_busy(port: int) -> bool:
+    import socket
+
+    with socket.socket() as s:
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def _processes() -> str:
+    """Who else is running. The Space died with Errno 98 on a *fresh* restart
+    and nothing in this process binds before uvicorn, so the holder is the
+    platform's -- and its identity is the one fact the container logs withhold.
+    """
+    try:
+        import pathlib as _pl
+
+        out = []
+        for d in sorted(_pl.Path("/proc").glob("[0-9]*")):
+            try:
+                cmd = (d / "cmdline").read_text(errors="replace")
+            except OSError:
+                continue
+            cmd = cmd.replace(chr(0), " ").strip()
+            if cmd:
+                out.append("    " + d.name + ": " + cmd[:100])
+        return chr(10).join(out) or "    (none readable)"
+    except Exception as exc:  # noqa: BLE001 -- no /proc off Linux
+        return "    (/proc unavailable: " + type(exc).__name__ + ")"
+
+
 if __name__ == "__main__":
+    import time
     import uvicorn
+
+    # A predecessor container still draining is the only cause a retry fixes,
+    # and at t=0 it is indistinguishable from a permanent holder. Wait, then
+    # say which one it was instead of dying with the same opaque Errno 98.
+    if _port_busy(PORT):
+        print(f"!! {PORT} already bound at startup. Processes:", flush=True)
+        print(_processes(), flush=True)
+        print(f"==> waiting up to 90s for {PORT}", flush=True)
+        deadline = time.time() + 90
+        while time.time() < deadline and _port_busy(PORT):
+            time.sleep(3)
+
+    if _port_busy(PORT):
+        # Still held. If it already serves this app, a second server was never
+        # wanted -- idle rather than crash-loop the Space.
+        import urllib.request
+
+        try:
+            with urllib.request.urlopen(
+                    f"http://127.0.0.1:{PORT}/health", timeout=5) as r:
+                body = r.read(400).decode("utf-8", "replace")
+            print(f"==> {PORT} already answers /health: {body}", flush=True)
+            print("==> not starting a second server; idling", flush=True)
+            import threading
+
+            threading.Event().wait()
+        except Exception as exc:  # noqa: BLE001
+            raise SystemExit(
+                f"!! {PORT} is held by something that does not serve /health "
+                f"({type(exc).__name__}: {exc}). Holder listed above.")
 
     print(f"==> listening on 0.0.0.0:{PORT}", flush=True)
     uvicorn.run(app, host="0.0.0.0", port=PORT, log_level="warning")
