@@ -1132,6 +1132,11 @@ async function toggleMic(){
     return;
   }
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  // A context created inside a gesture can still arrive suspended; a suspended
+  // one never fires onaudioprocess, so every sample is zero and a valid,
+  // silent WAV reaches the provider. That comes back as "empty transcript",
+  // which reads as a provider fault and is not one.
+  if(ctx.state === "suspended"){ try{ await ctx.resume(); }catch{} }
   const src = ctx.createMediaStreamSource(stream);
   const node = ctx.createScriptProcessor(4096, 1, 1);
   chunks = [];
@@ -1145,10 +1150,27 @@ async function toggleMic(){
     const sr = ctx.sampleRate; ctx.close();
     btn.dataset.rec = "0"; btn.setAttribute("aria-label", "Record a question");
     rec = null;
-    const wav = encodeWav(resample(flatten(chunks), sr, 16000), 16000);
+    const pcm = resample(flatten(chunks), sr, 16000);
+    /* A silent WAV is a valid WAV: the provider accepts it and returns an
+       empty transcript, so the failure surfaces as "elevenlabs returned an
+       empty transcript" and points at the wrong thing. Measure before
+       sending, and say which of the two it actually was. */
+    let peak = 0;
+    for(let i = 0; i < pcm.length; i++){ const a = Math.abs(pcm[i]); if(a > peak) peak = a; }
+    if(pcm.length < 1600){
+      note("That clip was too short", "Hold the button while you speak — under 0.1s reached the microphone.");
+      return;
+    }
+    if(peak < 0.01){
+      note("No sound was captured",
+           "The recording is silent (peak " + peak.toFixed(4) + "). The browser is "
+           + "recording from a device that hears nothing — check the input device in "
+           + "your system sound settings, then try again.");
+      return;
+    }
     /* Keep clips short. ElevenLabs latency scales with audio length — an
        18-second clip measured 1,745 ms against ~300 ms for four. */
-    send("/api/voice", {audio_wav_b64: wav, lang: $("#lang").value}, "Transcribing");
+    send("/api/voice", {audio_wav_b64: encodeWav(pcm, 16000), lang: $("#lang").value}, "Transcribing");
   }};
 }
 

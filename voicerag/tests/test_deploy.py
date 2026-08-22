@@ -400,6 +400,50 @@ def test_typed_questions_do_not_pay_for_synthesis():
     assert 'id="speak"' in page, "the toggle it reads does not exist"
 
 
+def test_gate_3b_refuses_a_coherent_answer_about_the_wrong_thing():
+    """Gate 3 asks whether the corpus has anything coherent to say. It cannot
+    ask what the coherent thing is ABOUT, and a live Kannada query for the
+    capital of India retrieved a peaked neighbourhood of crore, coordinates and
+    tourism -- allowed by gate 3, confirmed verbatim by gate 4, and wrong.
+    Grounded is not relevant."""
+    from src.guardrails import GuardrailConfig, Guardrails
+    from src.router import Passage
+
+    g = Guardrails(GuardrailConfig(entity_gate=True))
+    india = "ಭಾರತದ ರಾಜಧಾನಿ"
+    crore = "ಅಥವಾ ಕೋಟಿ ಹತ್ತು ದಶಲಕ್ಷ"
+    tour  = "ಉತ್ತಮ ತಾಣ ಪ್ರವಾಸ"
+    bad = [Passage("c1", crore, .485), Passage("c2", tour, .478),
+           Passage("c3", crore, .471)]
+    cov, _ = g.rare_term_coverage(india, bad)
+    assert cov == 0.0, f"expected no coverage, got {cov}"
+    v = g.check_topical(bad, query=india)
+    assert v.blocked and v.gate == "entity_mismatch", (v.gate, v.action)
+
+    # And the query that legitimately worked must still get through, including
+    # across inflection: the passage carries a suffixed form of the term.
+    corp = "ಕಾರ್ಪೋರೇಷನ್ ಎಂದರೇನು"
+    hit  = "ಕಾರ್ಪೋರೇಷನ್‌ಗಳು ಎಂದು"
+    good = [Passage("k1", hit, .673), Passage("k2", crore, .61), Passage("k3", tour, .60)]
+    v2 = g.check_topical(good, query=corp)
+    assert not v2.blocked, f"a good answer was refused: {v2.gate}"
+
+    # A text query with no query string must not be silently refused.
+    assert not g.check_topical(good, query="").blocked, "empty query must skip 3b"
+
+    # And the reason it ships off: with IDF over only the retrieved passages,
+    # question words look rarer than entities and a good question is refused.
+    hi = [Passage("h0", "कैंटालूप की बेलों को बढ़ने में १० दिन", .91),
+          Passage("h1", "परागित फूलों से कैंटालूप विकसित", .62),
+          Passage("h2", "तरबूज की खेती गर्म", .20)]
+    good_q = "कैंटालूप को पकने में कितना समय लगता है"
+    cov3, _ = g.rare_term_coverage(good_q, hi)
+    assert cov3 == 0.0, (
+        "the known false refusal disappeared -- if IDF is now corpus-level, "
+        "re-measure the false-refusal rate and flip entity_gate on")
+    assert GuardrailConfig().entity_gate is False,         "gate 3b must stay off until its IDF comes from the corpus"
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:

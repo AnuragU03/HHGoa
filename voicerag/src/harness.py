@@ -212,7 +212,8 @@ class Harness:
 
     def _guard_topical(self, ctx: dict):
         v = self.guards.check_topical(
-            ctx.get("gate_passages") or ctx.get("passages") or [])
+            ctx.get("gate_passages") or ctx.get("passages") or [],
+            query=ctx.get("query", ""))
         ctx["verdict"] = v
         return v
 

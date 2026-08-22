@@ -535,6 +535,10 @@ let ctx, rec, chunks = [];
 async function start(){
   const stream = await navigator.mediaDevices.getUserMedia({audio:true});
   ctx = new (window.AudioContext||window.webkitAudioContext)();
+  // A suspended context never fires onaudioprocess, so every sample is zero
+  // and a valid but silent WAV reaches the provider -- which returns an empty
+  // transcript and takes the blame for a local capture failure.
+  if(ctx.state === "suspended"){ try{ await ctx.resume(); }catch(e){} }
   const src = ctx.createMediaStreamSource(stream);
   const node = ctx.createScriptProcessor(4096,1,1);
   chunks = [];
@@ -567,7 +571,16 @@ async function stop(){
   const ratio = sr/16000, out = new Float32Array(Math.floor(n/ratio));
   for(let i=0;i<out.length;i++) out[i] = flat[Math.floor(i*ratio)];
   rec = null; ctx.close();
-  if(out.length < 1600){ $("#status").textContent = "too short"; return; }
+  if(out.length < 1600){ $("#status").textContent = "too short — hold while speaking"; return; }
+  // A silent WAV is a valid WAV. Measure before sending so the message names
+  // the microphone rather than the provider.
+  let peak = 0;
+  for(let i=0;i<out.length;i++){ const a = Math.abs(out[i]); if(a>peak) peak=a; }
+  if(peak < 0.01){
+    $("#status").textContent = "no sound captured (peak " + peak.toFixed(4) +
+      ") — check the input device";
+    return;
+  }
   post("/api/voice", {audio_wav_b64: wav(out,16000), lang: sel.value});
 }
 // ---- tabs

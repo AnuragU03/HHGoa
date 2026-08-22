@@ -106,6 +106,13 @@ class GuardrailConfig:
     tau_top1: float = 0.35            # top-1 cosine, ~0.3-0.6. PLACEHOLDER.
     tau_spread: float = 0.04          # rank1 - rank20, ~0.01-0.10. PLACEHOLDER.
     gate_depth: int = 20              # spread is calibrated at this depth
+    # Gate 3b. OFF: correct on the failure it was written for and unusable as
+    # shipped -- see rare_term_coverage for the measurement that stopped it.
+    # Two terms, because one lets a missing entity hide behind a present
+    # predicate; 0.5 means at least one of the two rarest must land.
+    entity_gate: bool = False
+    entity_terms: int = 2
+    entity_min_coverage: float = 0.5
     topic_calibrated: bool = False
     topic_provenance: str = ""
 
@@ -225,7 +232,65 @@ class Guardrails:
                 f"{self.cfg.gate_depth}")
         return top - floor, detail
 
-    def check_topical(self, passages) -> Verdict:
+    # -- gate 3b: coherent, but about the right thing? -----------------
+    def rare_term_coverage(self, query: str, passages) -> tuple[float, dict]:
+        """Are the query's RAREST terms present in the passage we would answer from?
+
+        `spread` asks whether the corpus has anything coherent to say. It
+        cannot ask whether the coherent thing is about the right entity, and a
+        live Kannada query for the capital of India retrieved a peaked, wholly
+        coherent neighbourhood about crore, coordinates and tourism -- gate 3
+        allowed it and gate 4 confirmed the span was verbatim. Grounded is not
+        relevant.
+
+        Only the m rarest terms count. An earlier version averaged IDF-weighted
+        coverage over ALL query terms and scored 0.32 on that exact failure:
+        "capital" matched and carried a third of the weight while "India" was
+        missing. Averaging lets a missing entity hide behind a present
+        predicate, so the predicate is not allowed a vote.
+
+        Terms are compared through the reader's own folding, so an inflected
+        passage form still counts as the query's term -- these morphologies are
+        agglutinative and exact match under-reports coverage badly.
+
+        WHY THIS IS OFF BY DEFAULT. IDF here is computed over the handful of
+        RETRIEVED passages, which is far too small a sample to tell a rare
+        entity from a question word. On "कैंटालूप को पकने में कितना समय लगता है"
+        it picks पकने and कितना as the rarest terms -- "ripen" and "how much"
+        are rare in the passages precisely BECAUSE they are question words --
+        neither appears in the top passage, coverage is 0, and a perfectly
+        answerable question is refused. Enabling it turned 10 passing
+        end-to-end tests into refusals, which is a false-refusal rate nowhere
+        near the 2% budget every other gate here was calibrated against.
+
+        The fix is corpus-level IDF, built once from the served chunks at
+        startup, where a question word is common and an entity is not. Until
+        that exists this stays off, and the "capital of India returns crore"
+        failure it was written for stays live and stated in /guardrails.
+        """
+        import math
+
+        from src.reader import _norm_tokens
+
+        q = [t for t in dict.fromkeys(_norm_tokens(query)) if len(t) > 1]
+        if not q or not passages:
+            return 1.0, {"skipped": "no query terms to check"}
+
+        texts = [_norm_tokens(p.text) for p in passages]
+        n = len(texts)
+        idf = {}
+        for t in q:
+            df = sum(1 for toks in texts if t in toks)
+            idf[t] = math.log((n + 1) / (df + 1))          # never negative
+        rare = sorted(q, key=lambda t: -idf[t])[:self.cfg.entity_terms]
+        top = set(texts[0])
+        hit = [t for t in rare if t in top]
+        cov = len(hit) / len(rare)
+        return cov, {"rare_terms": rare, "matched": hit,
+                     "coverage": round(cov, 3),
+                     "min_coverage": self.cfg.entity_min_coverage}
+
+    def check_topical(self, passages, query: str = "") -> Verdict:
         if not passages:
             return Verdict(Action.ABSTAIN, "off_topic",
                            "nothing was retrieved for this language")
@@ -239,6 +304,20 @@ class Guardrails:
                 Action.ABSTAIN, "off_topic",
                 "the corpus has nothing coherent to say about this question",
                 detail)
+
+        # Gate 3b. The neighbourhood is coherent -- now ask what it is coherent
+        # ABOUT. This is the gate that catches a peaked, verbatim, confidently
+        # wrong answer, which gates 3 and 4 both pass by design.
+        if self.cfg.entity_gate and query:
+            cov, ent = self.rare_term_coverage(query, passages)
+            detail["entity"] = ent
+            if cov < self.cfg.entity_min_coverage:
+                return Verdict(
+                    Action.ABSTAIN, "entity_mismatch",
+                    "the retrieved passages are coherent but not about what was "
+                    "asked: " + ", ".join(ent.get("rare_terms", []))
+                    + " does not appear in the best passage",
+                    detail)
         return ALLOW
 
     # -- gate 4: after the reader ---------------------------------------
