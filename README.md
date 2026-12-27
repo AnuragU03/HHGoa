@@ -1,10 +1,19 @@
-# Goa Entry Visa
+# HH Goa 2026: two builds
+
+Two entries for Hacker House Goa 2026.
+
+| Build | What it does | Try it |
+|---|---|---|
+| **[Voice search](voicerag/)** | Ask a question by voice in an Indian language, get an answer from a document set | [Live demo](https://menoone-voicerag.hf.space) (may take a minute to wake up) |
+| **Goa Entry Visa** | Upload a photo and get a shareable builder pass | Run it locally, steps below |
+
+**The hard problem in voice search.** The answer had to come back in under 200 ms, even in the worst case. On a GPU the worst case was 13 ms. On a normal CPU the best setup took 303 ms, so the free live demo is slower than the target. The measurements are in [voicerag/results](voicerag/results/).
+
+---
+
+## Goa Entry Visa
 
 **HH Goa 2026 builder pass generator.** Upload a photo, get a stamped entry visa with your builder class, bring your crew into one frame. Download and share in three seconds — no login, no backend, no loading screen.
-
-**Live:** _<add your deployed URL here>_
-
-<!-- demo gif goes here once recorded -->
 
 Built for [Hacker House Goa 2026](https://hhgoa.com) Open Trials, Task #1.
 
